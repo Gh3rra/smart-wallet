@@ -12,6 +12,9 @@
 -- Lo stesso giorno handle_new_user è stata sostituita con
 -- supabase/correzione_icona_regali.sql (icona di REGALI, B10): anche qui c'è
 -- il testo di quel file.
+-- Sempre il 17/12/2026 supabase/importo_iniziale.sql ha aggiunto la colonna
+-- users.initial_amount e le funzioni align_initial_amount ed
+-- edit_initial_amount, con il testo di quel file.
 
 -- RLS
 
@@ -85,6 +88,20 @@ CREATE TRIGGER set_wallet_order_id BEFORE INSERT ON public.wallets FOR EACH ROW 
 
 -- Funzioni
 
+create or replace function public.align_initial_amount()
+returns void
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  update public.users
+  set initial_amount = initial_amount + (total_wallet - total_balance),
+      total_balance = total_wallet
+  where id = auth.uid();
+end;
+$function$;
+
+
 CREATE OR REPLACE FUNCTION public.check_user_exists(p_email text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -154,6 +171,25 @@ begin
 exception
   when others then
     raise exception 'Errore nell''eliminazione del wallet o nell''aggiornamento del totale wallet: %', sqlerrm;
+end;
+$function$;
+
+
+create or replace function public.edit_initial_amount(p_amount numeric)
+returns void
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  -- Con NULL anche total_balance diventerebbe NULL (come in B9).
+  if p_amount is null then
+    raise exception 'Importo iniziale mancante';
+  end if;
+
+  update public.users
+  set total_balance = total_balance + (p_amount - initial_amount),
+      initial_amount = p_amount
+  where id = auth.uid();
 end;
 $function$;
 

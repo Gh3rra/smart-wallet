@@ -7,6 +7,7 @@ class UserModel {
   final String surname;
   final double totalBalance;
   final double totalWallet;
+  final double initialAmount;
   final int darkTheme;
   final int capsLock;
   final DateTime createdAt;
@@ -19,6 +20,7 @@ class UserModel {
     required this.surname,
     required this.totalBalance,
     required this.totalWallet,
+    required this.initialAmount,
     required this.darkTheme,
     required this.capsLock,
     required this.createdAt,
@@ -32,6 +34,7 @@ class UserModel {
     String? surname,
     double? totalBalance,
     double? totalWallet,
+    double? initialAmount,
     int? darkTheme,
     int? capsLock,
     DateTime? createdAt,
@@ -44,6 +47,7 @@ class UserModel {
       surname: surname ?? this.surname,
       totalBalance: totalBalance ?? this.totalBalance,
       totalWallet: totalWallet ?? this.totalWallet,
+      initialAmount: initialAmount ?? this.initialAmount,
       darkTheme: darkTheme ?? this.darkTheme,
       capsLock: capsLock ?? this.capsLock,
       createdAt: createdAt ?? this.createdAt,
@@ -59,6 +63,7 @@ class UserModel {
       'surname': surname,
       'total_balance': totalBalance,
       'total_wallet': totalWallet,
+      'initial_amount': initialAmount,
       'dark_theme': darkTheme,
       'caps_lock': capsLock,
       'created_at': createdAt.toIso8601String(),
@@ -72,8 +77,10 @@ class UserModel {
       id: map['id'] ?? "",
       name: map['name'] ?? "",
       surname: map['surname'] ?? "",
-      totalBalance: map['total_balance'] ?? 0,
-      totalWallet: map['total_wallet'] ?? 0,
+      // Supabase restituisce un int per i valori interi (per esempio 0).
+      totalBalance: (map['total_balance'] as num? ?? 0).toDouble(),
+      totalWallet: (map['total_wallet'] as num? ?? 0).toDouble(),
+      initialAmount: (map['initial_amount'] as num? ?? 0).toDouble(),
       darkTheme: map['dark_theme'] != null && map['dark_theme'] == true ? 1 : 0,
       capsLock: map['caps_lock'] != null && map['caps_lock'] == true ? 1 : 0,
       createdAt: DateTime.parse(map['created_at']),
@@ -96,6 +103,7 @@ class UserModel {
         other.surname == surname &&
         other.totalBalance == totalBalance &&
         other.totalWallet == totalWallet &&
+        other.initialAmount == initialAmount &&
         other.darkTheme == darkTheme &&
         other.capsLock == capsLock &&
         other.createdAt == createdAt &&
@@ -110,6 +118,7 @@ class UserModel {
         surname.hashCode ^
         totalBalance.hashCode ^
         totalWallet.hashCode ^
+        initialAmount.hashCode ^
         darkTheme.hashCode ^
         capsLock.hashCode ^
         createdAt.hashCode ^
@@ -119,6 +128,6 @@ class UserModel {
 
   @override
   String toString() {
-    return 'UserModel(id: $id, name: $name, surname: $surname, totalBalance: $totalBalance, totalWallet: $totalWallet, darkTheme: $darkTheme, capsLock: $capsLock, createdAt: $createdAt, updatedAt: $updatedAt, isSynced: $isSynced)';
+    return 'UserModel(id: $id, name: $name, surname: $surname, totalBalance: $totalBalance, totalWallet: $totalWallet, initialAmount: $initialAmount, darkTheme: $darkTheme, capsLock: $capsLock, createdAt: $createdAt, updatedAt: $updatedAt, isSynced: $isSynced)';
   }
 }

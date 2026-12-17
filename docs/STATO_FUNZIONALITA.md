@@ -18,6 +18,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Auth | Password dimenticata | ✅ | Email → web app su Netlify |
 | Auth | Logout | ✅ | Icona nell'app bar delle Impostazioni |
 | Home | Bilancio totale e differenza con i portafogli | ✅ | |
+| Home | Importo iniziale e pulsante "Annulla differenza" | ✅ | L'importo si modifica in Impostazioni → Generali. Database aggiornato il 17/12/2026 con [importo_iniziale.sql](../supabase/importo_iniziale.sql) |
 | Home | Portafogli: lista, aggiunta, modifica, eliminazione | ✅ | Non c'è UI per riordinarli (`order_index`) |
 | Home | Ultime 3 transazioni | ✅ | |
 | Home | Ultimi crediti e debiti | 🟡 | Dipende dai nomi esatti `CREDITO`/`DEBITO`: vedi bug B4 |

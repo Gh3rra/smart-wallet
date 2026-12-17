@@ -456,6 +456,17 @@ class Db {
     }
   }
 
+  /// L'importo iniziale è compreso nel bilancio: la RPC sposta anche
+  /// total_balance della stessa differenza.
+  Future<void> editInitialAmount({required double amount}) async {
+    await _supabase.rpc("edit_initial_amount", params: {"p_amount": amount});
+  }
+
+  /// Porta il bilancio al totale dei portafogli cambiando l'importo iniziale.
+  Future<void> alignInitialAmount() async {
+    await _supabase.rpc("align_initial_amount");
+  }
+
   Future<void> editTransaction({
     required int id,
     required String title,

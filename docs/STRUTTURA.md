@@ -19,6 +19,8 @@ smart-wallet/
 ├── supabase/estratto_schema.sql   RLS, policy, trigger e funzioni copiati dal database (vedi BACKEND_SUPABASE.md)
 ├── supabase/correzione_b9.sql    correzione del bug B9, eseguita su Supabase il 17/12/2026
 ├── supabase/correzione_icona_regali.sql   correzione del bug B10 (icona di REGALI), eseguita su Supabase il 17/12/2026
+├── supabase/importo_iniziale.sql   colonna users.initial_amount e RPC edit_/align_initial_amount, eseguita su Supabase il 17/12/2026
+├── supabase/sposta_importo_iniziale.sql   trasforma una transazione "importo iniziale" in users.initial_amount, una alla volta
 ├── tools/app/ui.py             comandi adb per pilotare l'app sull'emulatore (vedi COLLAUDO.md)
 ├── .vscode/settings.json       solo l'impostazione Java "interactive"
 └── frontend/
@@ -49,6 +51,7 @@ mobile/
 ├── test/
 │   ├── graphs_data_test.dart   test della logica dei grafici (gruppi, totali, categorie, formati)
 │   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe)
+│   ├── initial_amount_test.dart   importo iniziale: pulsante "Annulla differenza", dialog, lettura degli importi
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
 ```
@@ -119,7 +122,7 @@ lib/
     │   ├── home_screen.dart                stream di users → header + sezioni
     │   ├── wallet_section.dart             lista orizzontale dei portafogli + "Aggiungi"
     │   └── components/
-    │       ├── home_header.dart            bilancio totale, differenza con i portafogli, pulsante "+"
+    │       ├── home_header.dart            bilancio totale, differenza con i portafogli, "Annulla differenza", pulsante "+"
     │       ├── recent_transactions_screen.dart      ultime 3 transazioni + "Vedi tutte"
     │       └── recent_credits_and_debts_screen.dart ultime 3 transazioni delle categorie CREDITO/DEBITO
     │
@@ -150,7 +153,8 @@ lib/
     └── settings/
         ├── settings_screen.dart            menu: Generali, Categorie, Importa/Esporta; logout con l'icona nell'app bar (voce Account commentata)
         ├── components/setting_widget.dart  riga di impostazione riutilizzabile
-        ├── general/general_settings_screen.dart  interruttori per tema scuro e titoli maiuscolo
+        ├── general/general_settings_screen.dart  interruttori per tema scuro e titoli maiuscolo, riga "Importo iniziale"
+        ├── general/initial_amount_dialog.dart    dialog per modificare l'importo iniziale
         ├── account/                        ⚰️ non raggiungibile: la voce "Account" del menu è commentata
         │   ├── account_settings_screen.dart  Cambia email, Modifica password, Elimina account (finto)
         │   ├── change_email_screen.dart      incompleta (usa l'API admin, OTP commentato)

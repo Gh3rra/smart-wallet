@@ -1,7 +1,7 @@
 # Backend Supabase
 
 Il 17/12/2026 lo schema è stato **verificato sul progetto**, leggendo il catalogo con le query in fondo a questo documento.
-- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql), e `handle_new_user`, che ha quello di [correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql).
+- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql), `handle_new_user`, che ha quello di [correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql), e le due funzioni dell'importo iniziale, che hanno quello di [importo_iniziale.sql](../supabase/importo_iniziale.sql).
 - Le colonne sono descritte qui sotto.
 - **Non sono stati letti:** chiavi primarie ed esterne, vincoli di unicità, la definizione dell'enum `public.type` (dall'uso: `entrata`, `uscita`), i permessi delle funzioni e le impostazioni di Auth.
 
@@ -22,8 +22,9 @@ Le date sono tutte `timestamp without time zone`. `user_id` ha come default `aut
 | `email` | varchar | copiata da `auth.users` alla registrazione; la legge `check_user_exists` |
 | `name` | text, not null | dai metadata della registrazione (`name` o `full_name`) |
 | `surname` | text | |
-| `total_balance` | numeric, default 0 | bilancio da transazioni, mostrato in grande nella home |
+| `total_balance` | numeric, default 0 | bilancio totale, mostrato in grande nella home: importo iniziale + entrate − uscite |
 | `total_wallet` | numeric, default 0 | somma dei portafogli |
+| `initial_amount` | numeric, not null, default 0 | importo iniziale: non è una transazione ed è già compreso in `total_balance`. Aggiunta il 17/12/2026 con [importo_iniziale.sql](../supabase/importo_iniziale.sql) |
 | `dark_theme`, `caps_lock` | boolean, default false | preferenze |
 | `created_at`, `updated_at` | timestamp, default now() | |
 
@@ -110,6 +111,8 @@ Tutte le RPC intercettano gli errori e li rilanciano con un messaggio in italian
 | `edit_wallet` | `p_id`, `p_name`, `p_amount`, `p_color` | Aggiorna il portafoglio e applica la differenza a `total_wallet`. |
 | `delete_wallet` | `p_id` | Toglie l'importo da `total_wallet`, elimina il portafoglio e scala l'`order_index` dei successivi. Non ci sono transazioni collegate da aggiornare. |
 | `insert_transactions_from_import` | `transactions jsonb[]` con `{title, amount, type, category_id, date, user_id}` | Per ogni elemento: inserisce la transazione e aggiorna `total_balance`. Nessun portafoglio. Il cast a `timestamp` ignora il fuso orario della data. |
+| `edit_initial_amount` | `p_amount` (numeric) | Cambia `initial_amount` e sposta `total_balance` della stessa differenza. Con NULL dà errore. |
+| `align_initial_amount` | — | Annulla la differenza tra bilancio e portafogli: `initial_amount` += `total_wallet` − `total_balance`, poi `total_balance` = `total_wallet`. Il calcolo si fa sul database, con i valori del momento. |
 
 Dal 17/12/2026 ([correzione_b9.sql](../supabase/correzione_b9.sql)), `delete_transaction_and_update_balance` e `delete_wallet` con un id inesistente non fanno nulla, mentre `edit_transaction_and_update_balance` e `edit_wallet` restituiscono un errore. Prima i totali diventavano NULL (B9).
 

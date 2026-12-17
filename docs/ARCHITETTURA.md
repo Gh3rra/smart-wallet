@@ -130,6 +130,7 @@ StreamBuilder(stream: Db().getTransactions(),          // transactions ordinate 
 | Elimina transazione | RPC `delete_transaction_and_update_balance` |
 | Nuovo / modifica / elimina portafoglio | RPC `insert_wallet` / `edit_wallet` / `delete_wallet` |
 | Import da Excel | RPC `insert_transactions_from_import` (array JSON) |
+| Importo iniziale / Annulla differenza | RPC `edit_initial_amount` / `align_initial_amount` |
 | Nuova / elimina categoria | `insert` / `delete` diretti su `categories` |
 | Nome, cognome, preferenze | `update` diretto su `users` |
 
@@ -137,7 +138,9 @@ Dettagli e parametri in [BACKEND_SUPABASE.md](BACKEND_SUPABASE.md).
 
 ### Bilancio totale e portafogli
 
-`users.total_balance` è il bilancio calcolato dalle transazioni; `users.total_wallet` è la somma dei portafogli. Se i due valori sono diversi, [HomeHeader](../frontend/mobile/lib/screens/home/components/home_header.dart) mostra la differenza ("Il totale dei portafogli è…", "La differenza è di…"). Una transazione può anche non avere un portafoglio ("NON SPECIFICATO").
+`users.total_balance` è il bilancio totale: l'importo iniziale (`users.initial_amount`) più le entrate meno le uscite. `users.total_wallet` è la somma dei portafogli. Se i due valori sono diversi, [HomeHeader](../frontend/mobile/lib/screens/home/components/home_header.dart) mostra la differenza ("Il totale dei portafogli è…", "La differenza è di…") e il pulsante "Annulla differenza": dopo una conferma, `align_initial_amount` sposta la differenza sull'importo iniziale.
+
+L'importo iniziale non è una transazione, quindi non compare nelle liste né nei grafici. Si modifica in Impostazioni → Generali ([initial_amount_dialog.dart](../frontend/mobile/lib/screens/settings/general/initial_amount_dialog.dart)) e può essere negativo. Prima esisteva solo come entrata "importo iniziale": [sposta_importo_iniziale.sql](../supabase/sposta_importo_iniziale.sql) trasforma quelle transazioni senza cambiare il bilancio. Una transazione può anche non avere un portafoglio ("NON SPECIFICATO").
 
 ## Form a step (inserimento transazione)
 

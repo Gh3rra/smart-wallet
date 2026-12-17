@@ -1,5 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/material.dart';
+import 'package:mobile/common/services/db.dart';
+import 'package:mobile/common/widgets/custom_snack_bar.dart';
 import 'package:mobile/model/user_model.dart';
 import 'package:mobile/common/utils/utils.dart';
 import 'package:mobile/screens/transactions/components/add_transaction_screen.dart';
@@ -17,6 +19,23 @@ class HomeHeader extends StatefulWidget {
 }
 
 class _HomeHeaderState extends State<HomeHeader> {
+  Future<void> alignInitialAmount(double difference) async {
+    final initialAmount = widget.user.initialAmount;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => _AlignDialog(
+          from: initialAmount, to: initialAmount - difference),
+    );
+    if (confirmed != true) return;
+    try {
+      await Db().alignInitialAmount();
+    } catch (e) {
+      if (!mounted) return;
+      showCustomSnackBar(
+          context, "Non è stato possibile annullare la differenza");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     double difference = widget.user.totalBalance.toDouble() -
@@ -94,12 +113,57 @@ class _HomeHeaderState extends State<HomeHeader> {
                         "La differenza è di ${formatDoubleToString(difference)}",
                         style: TextStyle(
                             fontSize: 13,
-                            color: Theme.of(context).colorScheme.onSecondary))
+                            color: Theme.of(context).colorScheme.onSecondary)),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        backgroundColor:
+                            Theme.of(context).colorScheme.surfaceContainer,
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onPrimary,
+                      ),
+                      onPressed: () => alignInitialAmount(difference),
+                      child: const Text("Annulla differenza"),
+                    ),
                   ],
                 )
               : const SizedBox()
         ],
       ),
+    );
+  }
+}
+
+class _AlignDialog extends StatelessWidget {
+  const _AlignDialog({required this.from, required this.to});
+  final double from;
+  final double to;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final buttonStyle = TextStyle(
+        fontSize: 18, fontWeight: FontWeight.w500, color: colors.onSurface);
+    return AlertDialog(
+      backgroundColor: colors.secondary,
+      title: const Text("Annullare la differenza?", style: TextStyle(fontSize: 17)),
+      content: Text(
+        // \u00a0: spazio che non va a capo tra "€" e l'importo.
+        "L'importo iniziale passerà da €\u00a0${formatDoubleToString(from)} "
+        "a €\u00a0${formatDoubleToString(to)}, così il bilancio sarà uguale "
+        "al totale dei portafogli.",
+        style: TextStyle(fontSize: 15, color: colors.onSurface),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text("No", style: buttonStyle),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text("Sì", style: buttonStyle),
+        ),
+      ],
     );
   }
 }
