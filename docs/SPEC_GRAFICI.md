@@ -33,17 +33,27 @@ Hai speso · Dicembre 2026                 ← etichetta · periodo
 | Stato | Valori | Predefinito |
 |---|---|---|
 | Tipo | `Spese` (= `Type.uscita`) · `Entrate` (= `Type.entrata`) | Spese |
-| Periodo | `1 m` = mese corrente · `1 a` = anno corrente | 1 m |
+| Periodo | `1 m` = un mese · `1 a` = un anno | 1 m |
+| Mese / anno visualizzato | cambia con lo **swipe** orizzontale sul grafico | mese / anno corrente |
 | Gruppo selezionato | nessuno, oppure l'indice di una barra | nessuno |
 
 ### Periodo e gruppi (le barre)
 
 | Periodo | Intervallo | Gruppi | Etichette |
 |---|---|---|---|
-| `1 m` | dal 1° all'ultimo giorno del **mese corrente** | blocchi fissi di 7 giorni a partire dal giorno 1, **non** settimane di calendario: 1–7, 8–14, 15–21, 22–28, 29–fine mese (l'ultimo esiste solo se il mese ha più di 28 giorni) | `1-7`, `8-14`, `15-21`, `22-28`, `29-31` / `29-30` / `29-29` |
-| `1 a` | 1 gennaio – 31 dicembre dell'**anno corrente** | 12 mesi | iniziali: `G F M A M G L A S O N D` |
+| `1 m` | dal 1° all'ultimo giorno del **mese visualizzato** | blocchi fissi di 7 giorni a partire dal giorno 1, **non** settimane di calendario: 1–7, 8–14, 15–21, 22–28, 29–fine mese (l'ultimo esiste solo se il mese ha più di 28 giorni) | `1-7`, `8-14`, `15-21`, `22-28`, `29-31` / `29-30` / `29-29` |
+| `1 a` | 1 gennaio – 31 dicembre dell'**anno visualizzato** | 12 mesi | iniziali: `G F M A M G L A S O N D` |
 
 Il valore di un gruppo è la somma degli `amount` delle transazioni del tipo scelto con data nel gruppo. Gli importi sono sempre positivi: il segno dipende dal tipo.
+
+### Navigazione tra mesi e anni (swipe)
+
+Confermato: con uno **swipe orizzontale sul grafico** si passa al mese precedente o successivo (`1 m`) oppure all'anno precedente o successivo (`1 a`). All'apertura si parte dal mese o dall'anno corrente. Intestazione, totale e lista delle categorie seguono il periodo visualizzato.
+
+Comportamento proposto dove gli screenshot non dicono nulla (da confermare):
+- Si va indietro fino al mese o all'anno della transazione più vecchia, e avanti fino a quello corrente, senza periodi futuri.
+- Lo swipe azzera la barra selezionata.
+- Swipe verso sinistra = periodo successivo, come in un carosello di pagine.
 
 ### Intestazione
 
@@ -59,6 +69,7 @@ Il valore di un gruppo è la somma degli `amount` delle transazioni del tipo sce
 - Asse Y **solo a destra**, con tre valori interi: `0`, `max/2`, `max`, dove `max` è il valore del gruppo più alto, quindi la barra più alta tocca sempre la linea in cima.
 - Due linee orizzontali **tratteggiate** a `max` e `max/2`; nessuna linea a 0. Nessuna griglia verticale e nessun asse a sinistra.
 - **Tap su una barra:** seleziona quel gruppo. La barra selezionata resta colorata e le altre diventano grigie (`tertiary`). Intestazione, totale e lista delle categorie si aggiornano solo su quel gruppo.
+- **Secondo tap sulla barra selezionata:** la deseleziona e si torna all'intero periodo (confermato).
 
 ### Scelta del periodo `1 m | 1 a`
 
@@ -95,8 +106,9 @@ SALUTE                                    ← nome della categoria (grassetto, g
 └──────────────────────────────────┘
 ```
 
+- **Periodo:** lo stesso della pagina Grafici al momento del tap: il mese o l'anno visualizzato, oppure **solo il gruppo selezionato** se c'è una barra selezionata (confermato).
 - **Titolo:** nome della categoria, maiuscolo e in grassetto (circa 26 sp), sotto la freccia indietro.
-- **Sottotitolo:** totale della categoria nel periodo **con i decimali** (`formatDoubleToString`: al massimo 2 decimali, senza zeri finali), poi ` · ` e il periodo in grigio (`2026` o `Dicembre 2026`).
+- **Sottotitolo:** totale della categoria nel periodo **con i decimali** (`formatDoubleToString`: al massimo 2 decimali, senza zeri finali), poi ` · ` e il periodo in grigio (`2026` o `Dicembre 2026`). Con un gruppo selezionato il formato non si vede negli screenshot. Proposta: `8-14 Dicembre 2026` per un blocco di giorni, `Maggio 2026` per un mese.
 - **Pulsante di ordinamento:** cerchio grigio scuro (`tertiary`) con l'icona `Icons.sort`. Apre un menu a comparsa (sfondo `surfaceContainer`) con **"Per data"** e **"Per importo"**. Predefinito: Per data.
 - **Per data:** transazioni raggruppate per giorno, dal più recente. Intestazione `dd MMMM yyyy` in italiano con il mese maiuscolo (`09 Dicembre 2026`) e il totale del giorno in grigio a destra (`-12,50 €`). Le transazioni dello stesso giorno stanno **in un'unica card**, su più righe, come in `transactions_generator.dart`.
 - **Per importo:** lista piatta, **senza intestazioni dei giorni**, una card per transazione, dall'importo più alto al più basso.
@@ -115,13 +127,19 @@ SALUTE                                    ← nome della categoria (grassetto, g
 - Nell'app attuale la categoria **DEBITO è di tipo entrata** (compare in blu tra le Entrate), mentre **CREDITO è di tipo uscita**. In [initial_categories.dart](../frontend/mobile/lib/common/utils/initial_categories.dart) invece sono tutte e due uscite: va verificato sul DB come sono le categorie iniziali, e il trigger che le crea.
 - I grafici mostrano anche le categorie CREDITO e DEBITO, come categorie normali.
 
-## 5. Da verificare nell'app
+## 5. Domande sul comportamento
 
-1. Si può passare a mesi o anni precedenti (es. scorrendo il grafico di lato)? L'APK contiene `graphs_carousel.dart`, che fa pensare di sì.
-2. Un secondo tap sulla barra selezionata la deseleziona? Cambiando Spese/Entrate o `1 m`/`1 a` la selezione si azzera?
-3. Con una barra selezionata, il dettaglio della categoria mostra solo quel gruppo o tutto il periodo?
-4. Nel dettaglio, il tap su una transazione apre `TransactionDetailScreen`?
-5. Come appare tutto con il tema chiaro?
+Confermato dall'utente (17/12/2026):
+- ✅ Swipe orizzontale per passare tra mesi e anni
+- ✅ Un secondo tap sulla barra selezionata la deseleziona
+- ✅ Con una barra selezionata, il dettaglio della categoria mostra solo quel periodo
+
+Ancora aperte (per ora vale la proposta tra parentesi):
+1. Fin dove arriva lo swipe? (dalla prima transazione al periodo corrente)
+2. Cambiando Spese/Entrate o `1 m`/`1 a`, oppure con uno swipe, la selezione si azzera? (sì)
+3. Passando da `1 a` a `1 m` si apre il mese corrente o un mese dell'anno visualizzato? (il mese corrente)
+4. Nel dettaglio, il tap su una transazione apre `TransactionDetailScreen`? (sì, come nel resto dell'app)
+5. Come appare tutto con il tema chiaro? (stessi ruoli del tema, come in ARCHITETTURA.md)
 
 ## 6. Note per l'implementazione
 
@@ -132,11 +150,12 @@ lib/screens/graphs/
 ├── graphs_screen.dart                 pagina + stato (tipo, periodo, gruppo selezionato)
 ├── category_transactions_screen.dart  dettaglio della categoria (sezione 2)
 └── components/
-    ├── graphs.dart / graphs_carousel.dart     grafico a barre (fl_chart BarChart)
+    ├── graphs_carousel.dart                   carosello (PageView) per lo swipe tra mesi o anni
+    ├── graphs.dart                            grafico a barre di una pagina (fl_chart BarChart)
     ├── amount_model.dart                      base: etichetta + importo di un gruppo
     ├── week_amount_model.dart                 gruppi di 7 giorni del mese
-    ├── month_amount_model.dart                mesi dell'anno
-    ├── year_amount_model.dart                 (probabilmente per anni precedenti o confronti)
+    ├── month_amount_model.dart                un mese: pagina di `1 m` e/o barra di `1 a`
+    ├── year_amount_model.dart                 un anno: pagina del carosello di `1 a`
     ├── category_amount_model.dart             categoria + somma + conteggio + percentuale
     ├── category_amount_card.dart              card della categoria
     └── categories_amount_list.dart            lista ordinata delle card
