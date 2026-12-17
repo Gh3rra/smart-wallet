@@ -12,13 +12,15 @@ class TransactionsGenerator extends StatefulWidget {
   const TransactionsGenerator({
     super.key,
     required this.transactions,
-    required this.setKey,
+    required this.monthKeys,
     required this.transactionsStream,
   });
   final SupabaseStreamBuilder transactionsStream;
 
   final Map<String, Map<String, dynamic>> transactions;
-  final Function(int i) setKey;
+
+  /// Chiave del primo giorno di ogni mese, per la barra dei mesi.
+  final Map<DateTime, GlobalKey> monthKeys;
 
   @override
   State<TransactionsGenerator> createState() => _TransactionsGeneratorState();
@@ -64,14 +66,15 @@ class _TransactionsGeneratorState extends State<TransactionsGenerator> {
         itemBuilder: (context, i) {
           String date = dates[i];
           List dateTransactions = widget.transactions[date]!["transactions"];
+          final day = DateFormat("dd/MM/yyyy").parse(date);
+          final isFirstOfMonth = i == 0 ||
+              !DateUtils.isSameMonth(
+                  day, DateFormat("dd/MM/yyyy").parse(dates[i - 1]));
 
           return Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            key: i == 0 ||
-                    !DateUtils.isSameMonth(
-                        DateFormat("dd/MM/yyyy").parse(dates[i]),
-                        DateFormat("dd/MM/yyyy").parse(dates[i - 1]))
-                ? widget.setKey(i)
+            key: isFirstOfMonth
+                ? widget.monthKeys[DateTime(day.year, day.month)]
                 : null,
             child: Column(
               children: [

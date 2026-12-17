@@ -125,7 +125,11 @@ class _RecentTransactionsScreenState extends State<RecentTransactionsScreen> {
                                             context,
                                             MaterialPageRoute(
                                               builder: (context) =>
-                                                  const TransactionsScreen(),
+                                                  TransactionsScreen(
+                                                title: "Transazioni",
+                                                transactionsStream:
+                                                    Db().getTransactions(),
+                                              ),
                                             ));
                                       });
                                     },

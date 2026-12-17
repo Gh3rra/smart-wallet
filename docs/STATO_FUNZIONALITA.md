@@ -24,7 +24,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Home | Ultimi crediti e debiti | 🟡 | Dipende dai nomi esatti `CREDITO`/`DEBITO`: vedi bug B4 |
 | Transazioni | **Form a step** di inserimento | ✅ | 7 step; il portafoglio è facoltativo |
 | Transazioni | Lista raggruppata per giorno | ✅ | Totale del giorno con il segno (B1 corretto) |
-| Transazioni | Barra dei mesi per saltare nella lista | ❌ | Vedi B2 (è il "AGGIUSTARE DATE SCROLL" nel TODO) |
+| Transazioni | Barra dei mesi per saltare nella lista | ✅ | B2 corretto: compare scorrendo, se ci sono almeno due mesi |
 | Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
 | Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; modifica ed eliminazione non aggiornano il portafoglio (B8) |
 | Grafici | Spese/Entrate per mese (gruppi di 7 giorni) e per anno (12 mesi), swipe tra i periodi, tap su una barra per filtrare | ✅ | Riscritti secondo [SPEC_GRAFICI.md](SPEC_GRAFICI.md); coperti da test di logica e widget, non provati su un dispositivo |
@@ -46,9 +46,12 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 
 **B1. ✅ Corretto il 17/12/2026: totale giornaliero sbagliato.** `transactions_screen.dart` e `credit_transactions_screen.dart` sommavano `element.amount` senza guardare `type`: un giorno con +100 e −30 mostrava 130. Ora sommano `TransactionModel.signedAmount` (le uscite in negativo) e `DateTransactionWidget` mostra il segno, come le card: `+70 €`, `-30 €`.
 
-**B2. La barra dei mesi non compare e, se comparisse, andrebbe in crash.**
-- [date_scroll_transactions_widget.dart:27](../frontend/mobile/lib/screens/transactions/components/date_scroll_transactions_widget.dart#L27) registra il listener dello scroll solo se `months.length > 1` **in `initState`**, quando la lista è ancora vuota perché i dati arrivano dopo dallo stream. Il listener quindi non viene mai registrato.
-- [transactions_generator.dart:70](../frontend/mobile/lib/screens/transactions/components/transactions_generator.dart#L70) usa `key: widget.setKey(i)`, ma `setKey` restituisce `void`: la `GlobalKey` finisce nella lista senza essere mai assegnata a un widget, e `keys[index].currentContext!` lancerebbe un'eccezione. In più `keys` cresce a ogni rebuild.
+**B2. ✅ Corretto il 17/12/2026: la barra dei mesi non compariva e, se fosse comparsa, sarebbe andata in crash.** Le cause erano tre:
+- `date_scroll_transactions_widget.dart` registrava il listener dello scroll solo se `months.length > 1` **in `initState`**, quando la lista era ancora vuota;
+- `transactions_generator.dart` usava `key: widget.setKey(i)`, ma `setKey` restituiva `void`: le `GlobalKey` non venivano mai assegnate e `keys[index].currentContext!` avrebbe lanciato un'eccezione;
+- la barra stava fuori dallo stream e leggeva una lista modificata durante il `build`.
+
+Ora `TransactionsScreen` è una sola schermata per "Transazioni" e "Crediti e Debiti" (cambiano il titolo e lo stream). Calcola giorni, mesi e una chiave fissa per mese a ogni evento dello stream, e la passa alla lista e alla barra. La barra ascolta sempre lo scroll, compare oltre i 100 pixel se ci sono almeno due mesi e porta il primo giorno del mese toccato subito sotto di sé (prima `ensureVisible` lo avrebbe lasciato sotto il titolo fisso).
 
 **B3. ✅ Risolto in `feat/grafici`: i grafici non si aggiornavano mentre la tab restava aperta.** Il vecchio `date_graphs.dart` calcolava i dati solo in `initState` e non implementava `didUpdateWidget`. I nuovi grafici ricalcolano tutto a ogni evento dello stream.
 
@@ -110,8 +113,8 @@ La correzione è [supabase/correzione_b9.sql](../supabase/correzione_b9.sql), es
 ## TODO dell'autore ([lib/da fare.txt](../frontend/mobile/lib/da%20fare.txt))
 
 ```
-- TRANSACTION SCREEN (AGGIUSTARE DATE SCROLL, )   → bug B2
-- CREDIT SCREEN (AGGIUSTARE DATE SCROLL,)         → bug B2
+- TRANSACTION SCREEN (AGGIUSTARE DATE SCROLL, )   → bug B2, corretto
+- CREDIT SCREEN (AGGIUSTARE DATE SCROLL,)         → bug B2, corretto
 - GRAFICI                                         → riscritti in feat/grafici (mese, anno, categorie)
 - AGGIUNGI COLORI WALLET                          → solo 5 colori predefiniti
 ```

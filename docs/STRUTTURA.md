@@ -52,7 +52,7 @@ mobile/
 │   ├── graphs_data_test.dart   test della logica dei grafici (gruppi, totali, categorie, formati)
 │   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe)
 │   ├── initial_amount_test.dart   importo iniziale: pulsante "Annulla differenza", dialog, lettura degli importi
-│   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1)
+│   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1), giorni, mesi e barra dei mesi (B2)
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
 ```
@@ -128,15 +128,15 @@ lib/
     │       └── recent_credits_and_debts_screen.dart ultime 3 transazioni delle categorie CREDITO/DEBITO
     │
     ├── transactions/
-    │   ├── transactions_screen.dart        tutte le transazioni raggruppate per giorno
-    │   ├── credit_transactions_screen.dart solo crediti e debiti (stessa struttura, codice duplicato)
+    │   ├── transactions_screen.dart        lista per giorno con la barra dei mesi: "Transazioni" e "Crediti e Debiti"
+    │   ├── credit_transactions_screen.dart legge lo stream di CREDITO e DEBITO e apre transactions_screen
     │   └── components/
     │       ├── add_transaction_screen.dart Scaffold "Nuova Transazione" che contiene StepWidget
     │       ├── step_widget.dart            ★ form a 7 step (vedi ARCHITETTURA)
     │       ├── transaction_edit_widget.dart modifica: titolo, importo, data, categoria
     │       ├── transactions_generator.dart lista per giorno con card raggruppate
     │       ├── date_transaction_widget.dart intestazione del giorno con il totale
-    │       ├── date_scroll_transactions_widget.dart ⚠️ barra dei mesi per saltare nella lista (non funziona)
+    │       ├── date_scroll_transactions_widget.dart barra dei mesi per saltare nella lista
     │       ├── scrollable_title.dart       SliverAppBar con titolo che si sposta
     │       ├── search_bar_widget.dart      ⚠️ campo "Cerca" senza logica
     │       └── credits_screen.dart         ⚰️ vecchia versione Firestore, commentata
