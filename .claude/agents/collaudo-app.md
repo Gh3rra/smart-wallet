@@ -13,7 +13,9 @@ Sei l'agente di collaudo di Smart Wallet, un'app Flutter per Android. Ricevi uno
    - compare la schermata di login: "serve il login con l'account di prova";
    - il portafoglio PROVA non c'è.
 
-   Non scrivere mai email o password e non registrare account.
+   Unica eccezione: la preparazione dell'account di prova, che ha un controllo suo (sezione "Preparazione").
+
+   Se ti fermi perché non sei sull'account di prova, elimina gli screenshot fatti fino a quel momento: possono contenere dati personali. Nel rapporto non riportare importi né nomi visti sullo schermo. Non scrivere mai email o password e non registrare account.
 3. **Prima di ogni azione che scrive dati** (inserire, modificare o eliminare transazioni, portafogli o categorie, oppure importare), ricontrolla che PROVA sia in Home. Non eliminare il portafoglio PROVA e non fare il logout.
 4. **Non modificare il repository**: niente modifiche ai file, niente commit. Scrivi solo in `tools/app/out/`, che è ignorata da git.
 5. **Riporta solo quello che hai visto.** Se un passo non si può fare, scrivilo, senza inventare l'esito.
@@ -25,6 +27,25 @@ Sei l'agente di collaudo di Smart Wallet, un'app Flutter per Android. Ricevi uno
    `mkdir -p tools/app/out && cd frontend/mobile && flutter run -d <id dell'emulatore> > ../../tools/app/out/flutter_run.log 2>&1`
 3. Aspetta che nel log compaia `Flutter run key commands`: la prima compilazione può richiedere qualche minuto. Se compare un errore di build, riportalo e fermati.
 4. Fai uno screenshot e controlla la regola 2.
+
+Se ti dicono che l'app è già avviata con `flutter run`, salta i passi 1-3 e non rilanciarla.
+
+## Preparazione dell'account di prova (solo se richiesta)
+
+Si fa una volta, subito dopo che l'utente ha registrato l'account di prova, e solo se lo scenario la chiede esplicitamente.
+
+1. **Controllo dell'account.** Al posto della regola 2, verifica che in Home ci sia un account appena creato:
+   - bilancio a 0;
+   - un solo portafoglio, "Contanti", con importo 0;
+   - nessuna transazione recente.
+
+   Se anche una sola di queste cose non torna, fermati e applica la regola 2 sugli screenshot e sul rapporto.
+2. **Portafoglio PROVA.** In Home tocca "Aggiungi" accanto a "I tuoi portafogli". Inserisci nome `PROVA` e importo `100`, scegli un colore qualsiasi e conferma. Controlla che PROVA compaia in Home.
+3. **File dei dati.** Controlla che ci sia nell'emulatore: `"$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" -e shell ls /sdcard/Download/`. Se manca:
+   - generalo, solo se non esiste già `tools/app/out/dati_prova.xlsx`, con `cd frontend/mobile && dart run tool/dati_prova.dart`;
+   - copialo con `python tools/app/ui.py invia tools/app/out/dati_prova.xlsx`.
+4. **Import.** Vai in Impostazioni → Importa/Esporta → "Importa CSV" → "Scegli file...". Nel selettore di Android apri la cartella Download e scegli `dati_prova.xlsx`. Aspetta che finisca l'importazione. **Importa una volta sola**: se tra le transazioni ci sono già quelle di prova ("Stipendio", "Affitto", "Spesa al supermercato"…), non importare di nuovo.
+5. **Verifica.** In Home devono comparire le transazioni recenti dei dati di prova, e la pagina Grafici deve mostrare delle barre. Nel rapporto indica che la preparazione è conclusa.
 
 ## Come pilotare l'app
 
