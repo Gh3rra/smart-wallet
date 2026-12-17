@@ -65,17 +65,22 @@ void main() {
               body: Stack(children: [
             CustomScrollView(controller: controller, slivers: [
               SliverList(
-                  // Come TransactionsGenerator: un solo blocco con tutti i
-                  // giorni, costruiti anche fuori dallo schermo.
+                  // Come TransactionsScreen: sopra la ricerca, poi i giorni
+                  // in una ListView interna (TransactionsGenerator), costruiti
+                  // anche fuori dallo schermo.
                   delegate: SliverChildListDelegate([
-                Column(children: [
-                  for (final m in months)
-                    Container(
-                        key: keys[m],
-                        height: 1500,
-                        alignment: Alignment.topLeft,
-                        child: Text("giorno di ${m.month}/${m.year}")),
-                ]),
+                const SizedBox(height: 300),
+                ListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      for (final m in months)
+                        Container(
+                            key: keys[m],
+                            height: 1500,
+                            alignment: Alignment.topLeft,
+                            child: Text("giorno di ${m.month}/${m.year}")),
+                    ]),
               ])),
             ]),
             DateScrollTransactionsWidget(

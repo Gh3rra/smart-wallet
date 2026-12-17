@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:mobile/screens/graphs/components/graphs_data.dart';
 
 /// Barra dei mesi: compare quando si scorre la lista e, al tocco di un mese,
@@ -50,14 +49,16 @@ class _DateScrollTransactionsWidgetState
   }
 
   /// Porta il primo giorno del mese subito sotto la barra dei mesi.
+  /// Misura dove si trova ora sullo schermo e scorre della differenza: i
+  /// giorni stanno in una lista interna, quindi la loro posizione nella
+  /// lista non è quella nella pagina.
   void scrollTo(DateTime month) {
     final day = widget.monthKeys[month]?.currentContext?.findRenderObject();
-    if (day == null) return;
+    if (day is! RenderBox) return;
     final controller = widget.scrollController;
-    final dayOffset =
-        RenderAbstractViewport.of(day).getOffsetToReveal(day, 0).offset;
+    final dayTop = day.localToGlobal(Offset.zero).dy;
     controller.animateTo(
-      (dayOffset - barTop - barHeight)
+      (controller.offset + dayTop - barTop - barHeight)
           .clamp(0.0, controller.position.maxScrollExtent),
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeInOut,
