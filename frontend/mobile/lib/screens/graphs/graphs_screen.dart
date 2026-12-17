@@ -348,7 +348,9 @@ class _PeriodToggle extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                  color: colors.onSurface,
+                  // Lo sfondo del segmento scelto è lo stesso grigio in tutti e
+                  // due i temi, quindi il testo è bianco in tutti e due.
+                  color: selected ? Colors.white : colors.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w500),
             ),

@@ -24,7 +24,7 @@ class GraphsBarChart extends StatelessWidget {
   final ValueChanged<int>? onBucketTap;
 
   static const double chartHeight = 210;
-  static const double axisWidth = 56;
+  static const double axisWidth = 64;
   static const double _inset = 10; // spazio sopra e sotto per le etichette dell'asse
 
   @override
@@ -93,10 +93,13 @@ class GraphsBarChart extends StatelessWidget {
                                           maxAmount,
                                           barsHeight),
                                       decoration: BoxDecoration(
+                                        // Grigio leggibile in tutti e due i temi:
+                                        // tertiary nel tema chiaro quasi sparisce.
                                         color: selectedIndex == null ||
                                                 selectedIndex == i
                                             ? color
-                                            : colors.tertiary,
+                                            : colors.onSurface
+                                                .withValues(alpha: 0.2),
                                         borderRadius:
                                             BorderRadius.vertical(top: radius),
                                       ),
@@ -127,8 +130,8 @@ class GraphsBarChart extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       if (maxAmount > 0) ...[
-                        label("${maxAmount.round()}", _inset),
-                        label("${(maxAmount / 2).round()}",
+                        label(formatIntegerAmount(maxAmount), _inset),
+                        label(formatIntegerAmount(maxAmount / 2),
                             _inset + barsHeight / 2),
                       ],
                       label("0", _inset + barsHeight),

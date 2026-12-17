@@ -23,12 +23,12 @@ void main() {
 
   late List<Object> tappedCategory;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {ThemeData? theme}) async {
     await tester.binding.setSurfaceSize(const Size(420, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tappedCategory = [];
     await tester.pumpWidget(MaterialApp(
-      theme: darkTheme,
+      theme: theme ?? darkTheme,
       home: Scaffold(
         body: GraphsView(
           transactions: transactions,
@@ -84,6 +84,9 @@ void main() {
     expect(header("Hai guadagnato · Dicembre 2026"), findsOneWidget);
     expect(total(tester), "1.500 €");
     expect(find.text("+1.500 €"), findsOneWidget);
+    // asse Y con il punto delle migliaia
+    expect(find.text("1.500"), findsOneWidget);
+    expect(find.text("750"), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey("type-uscita")));
     await tester.tap(find.byKey(const ValueKey("period-year")));
@@ -95,6 +98,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(header("Hai speso · Maggio"), findsOneWidget);
     expect(total(tester), "50 €");
+  });
+
+  testWidgets("tema chiaro: barre grigie visibili e testo bianco su 1 m",
+      (tester) async {
+    await pump(tester, theme: lightTheme);
+    final colors = lightTheme.colorScheme;
+    Color barColor(int i) {
+      final bar = tester.widget<AnimatedContainer>(find.descendant(
+          of: find.byKey(ValueKey("bar-$i")),
+          matching: find.byType(AnimatedContainer)));
+      return (bar.decoration! as BoxDecoration).color!;
+    }
+
+    await tester.tap(find.byKey(const ValueKey("bar-1")));
+    await tester.pumpAndSettle();
+    expect(barColor(1), colors.onSecondary);
+    expect(barColor(0), colors.onSurface.withValues(alpha: 0.2));
+
+    final selected = tester.widget<Text>(find.descendant(
+        of: find.byKey(const ValueKey("period-month")),
+        matching: find.byType(Text)));
+    expect(selected.style!.color, Colors.white);
   });
 
   testWidgets("swipe verso destra mostra il mese precedente", (tester) async {

@@ -66,14 +66,14 @@ Comportamento proposto dove gli screenshot non dicono nulla (da confermare):
 ### Grafico a barre
 
 - Barre verticali con gli **angoli superiori arrotondati**, una per gruppo, larghezza uniforme. Colore: rosso `onSecondary` per le Spese, blu `onPrimary` per le Entrate. Un gruppo a zero non ha barra; un valore piccolo mostra un piccolo segmento.
-- Asse Y **solo a destra**, con tre valori interi: `0`, `max/2`, `max`, dove `max` è il valore del gruppo più alto, quindi la barra più alta tocca sempre la linea in cima.
+- Asse Y **solo a destra**, con tre valori interi e il punto delle migliaia (`2.061`, `1.030`, `0`): `0`, `max/2`, `max`, dove `max` è il valore del gruppo più alto, quindi la barra più alta tocca sempre la linea in cima.
 - Due linee orizzontali **tratteggiate** a `max` e `max/2`; nessuna linea a 0. Nessuna griglia verticale e nessun asse a sinistra.
-- **Tap su una barra:** seleziona quel gruppo. La barra selezionata resta colorata e le altre diventano grigie (`tertiary`). Intestazione, totale e lista delle categorie si aggiornano solo su quel gruppo.
+- **Tap su una barra:** seleziona quel gruppo. La barra selezionata resta colorata e le altre diventano grigie (`onSurface` al 20%: `tertiary` nel tema chiaro quasi spariva). Intestazione, totale e lista delle categorie si aggiornano solo su quel gruppo.
 - **Secondo tap sulla barra selezionata:** la deseleziona e si torna all'intero periodo (confermato).
 
 ### Scelta del periodo `1 m | 1 a`
 
-Controllo segmentato su tutta la larghezza: contenitore scuro (`secondary`) con il bordo arrotondato a pillola, e segmento selezionato grigio chiaro (circa `onTertiaryFixed` `#6B6B6B`). Testo bianco.
+Controllo segmentato su tutta la larghezza: contenitore scuro (`secondary`) con il bordo arrotondato a pillola, e segmento selezionato grigio chiaro (circa `onTertiaryFixed` `#6B6B6B`). Testo del segmento selezionato bianco in tutti e due i temi, perché lo sfondo è lo stesso grigio; l'altro segmento usa `onSurface`.
 
 ### Lista delle categorie
 
@@ -164,7 +164,7 @@ Come funziona:
 - **Categorie:** `categoryAmounts(transactions, type, from, to)` raggruppa per `category.id`, quindi senza duplicati (G1), e ordina per importo decrescente; a parità di importo, per nome.
 - **Dettaglio:** riceve `from`/`to` e l'etichetta del periodo: l'intera pagina, oppure il solo gruppo selezionato. Apre i propri stream e mostra le transazioni con il `TransactionCard` esistente, quindi il tap apre `TransactionDetailScreen`.
 - **Formati:** i nomi dei mesi sono in una costante (`monthNames`), quindi non serve `initializeDateFormatting`; importi interi con `NumberFormat('#,##0', 'it_IT')`, importi con decimali con `formatDoubleToString`.
-- **Colori:** solo dal tema (B5). Barre colorate con `onPrimary`/`onSecondary` e, quando sono grigie, con `tertiary`; pill selezionata `surfaceContainer`; card `secondary`; testo secondario `onTertiary`.
+- **Colori:** solo dal tema (B5). Barre colorate con `onPrimary`/`onSecondary` e, quando sono grigie, con `onSurface` al 20%; pill selezionata `surfaceContainer`; card `secondary`; testo secondario `onTertiary`.
 - **Modello:** `TransactionModel.fromMap` converte `amount` con `(num).toDouble()`, perché Supabase restituisce un `int` per gli importi interi (per esempio 352).
 - **Test:** `test/graphs_data_test.dart` (logica: febbraio, anni bisestili, passaggio d'anno, percentuali, formati, join) e `test/graphs_view_test.dart` (widget: tap e secondo tap, barra vuota, Entrate, `1 a`, swipe, periodo passato al dettaglio).
 - `fl_chart` e `carousel_slider` non sono più usati dai grafici, ma restano nel `pubspec.yaml`.
