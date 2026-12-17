@@ -43,7 +43,7 @@ mobile/
 │   ├── icons/add_rounded_icon.svg
 │   └── download/               esempio.xlsx e how_to_import_transactions.pdf (guida all'import)
 ├── android/                    progetto Gradle (Groovy DSL): AGP 8.11.1, Kotlin 2.2.20, Gradle 8.14, compileSdk 36
-│   ├── app/build.gradle        applicationId com.smartwallet.mobile; release firmata con la chiave DEBUG
+│   ├── app/build.gradle        applicationId com.smartwallet.mobile; versione da pubspec (1.1.0+3); release firmata con la chiave DEBUG, la stessa dell'APK attuale (S4)
 │   ├── app/src/main/AndroidManifest.xml  permessi (internet, notifiche non usate), predictive back attivo
 │   ├── app/google-services.json ⚰️ package com.example.smart_wallet (non combacia; il plugin gms non è applicato)
 │   └── build/reports/…         ⚠️ report di build finito per errore nel commit

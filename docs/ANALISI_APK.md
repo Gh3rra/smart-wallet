@@ -16,6 +16,7 @@ Confronto tra l'APK dell'app oggi in uso (il cui sorgente è andato perso) e il 
 | Package | `com.smartwallet.mobile`, versionName `1.0.0`, versionCode `1` (mai incrementati, come nel `pubspec.yaml`) |
 | SDK | minSdk 23, targetSdk 35, compileSdk 34: compilato **prima** dell'allineamento a SDK 36 di ottobre 2026 |
 | ABI | `arm64-v8a`, `armeabi-v7a`, `x86_64` |
+| Firma | Chiave di debug (`CN=Android Debug`, creata il 12/11/2024), v1 e v2. SHA-256 del certificato `16:43:DD:9F:…:04:55:18`: è la stessa di `~/.android/debug.keystore` su questo PC, quindi un APK compilato qui con la configurazione attuale si installa come aggiornamento |
 
 ## Metodo
 

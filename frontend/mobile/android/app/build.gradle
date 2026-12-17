@@ -44,8 +44,9 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Chiave di debug di questo PC (~/.android/debug.keystore): è la stessa
+            // dell'APK già installato dagli utenti, quindi il nuovo si installa come
+            // aggiornamento. Su un altro PC la chiave sarebbe diversa (S4).
             signingConfig = signingConfigs.debug
         }
     }

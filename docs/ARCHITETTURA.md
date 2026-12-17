@@ -50,9 +50,8 @@ Stato globale: solo `ThemeManager` (in [lib/theme/theme_manager.dart](../fronten
 
 1. `Supabase.initialize(url, anonKey)`, con credenziali scritte nel codice.
 2. `FlutterDisplayMode.setHighRefreshRate()` per sfruttare i display a 90/120 Hz.
-3. `FlutterDownloader.initialize(debug: true)`.
-4. Legge tema e "maiuscolo" iniziali con `Db().getInitialTheme()` e `Db().getInitialCapsLock()`: prova la tabella `users` su Supabase; se non c'è sessione o rete, ripiega su `SharedPreferences`.
-5. `runApp` con `MultiProvider(ThemeManager)` e `MaterialApp(home: AuthGate)`. Le lingue supportate sono `en` e `it`, ma tutti i testi sono in italiano e scritti direttamente nel codice.
+3. Legge tema e "maiuscolo" iniziali con `Db().getInitialTheme()` e `Db().getInitialCapsLock()`: prova la tabella `users` su Supabase; se non c'è sessione o rete, ripiega su `SharedPreferences`.
+4. `runApp` con `MultiProvider(ThemeManager)` e `MaterialApp(home: AuthGate)`. Le lingue supportate sono `en` e `it`, ma tutti i testi sono in italiano e scritti direttamente nel codice.
 
 Firebase **non viene inizializzato** (`Firebase.initializeApp` non è mai chiamato), quindi ogni codice Firestore rimasto andrebbe in crash se eseguito.
 

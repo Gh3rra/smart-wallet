@@ -29,7 +29,7 @@ flutter pub get
 flutter analyze            # riferimento attuale: 0 errori, 3 warning, 19 info
 flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart test/categories_test.dart test/wallets_test.dart test/import_files_test.dart
 flutter run                # dispositivo o emulatore Android
-flutter build apk --release
+flutter build apk --release --no-tree-shake-icons   # le icone delle categorie arrivano dal DB e non sono costanti
 ```
 
 - Su Windows i plugin richiedono la Modalità sviluppatore (symlink).
