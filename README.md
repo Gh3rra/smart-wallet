@@ -1,0 +1,65 @@
+# Smart Wallet
+
+App mobile (Flutter, pensata per Android) per gestire le finanze personali a mano: l'utente registra ogni entrata e uscita, la collega a una categoria e, se vuole, a un portafoglio, e consulta saldi e grafici.
+
+> **Attenzione: snapshot vecchio.** Questo repository è una versione precedente dell'app oggi in uso (ultimo lavoro sul codice: gennaio 2025, più un allineamento delle versioni a ottobre 2026). Il codice della versione attuale è andato perso ed esiste solo l'APK. Vedi [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md) per sapere cosa funziona in questo snapshot.
+
+## Contenuto del repository
+
+| Cartella | Cosa contiene |
+|---|---|
+| [frontend/mobile/](frontend/mobile/) | L'app Flutter (package Dart `mobile`, applicationId `com.smartwallet.mobile`) |
+| [frontend/change-password/](frontend/change-password/) | Mini web app React (Create React App) per reimpostare la password dal link ricevuto via email |
+| [docs/](docs/) | Documentazione: architettura, struttura, backend, stato delle funzionalità, analisi dell'APK |
+| [tools/apk/](tools/apk/) | Script Python per confrontare l'APK dell'app attuale con questo codice |
+
+Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Lo schema SQL e le funzioni **non sono in questo repository**: vivono solo nel progetto Supabase. Quello che si ricava dal codice è in [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md).
+
+## Funzionalità (in questo snapshot)
+
+- Login e registrazione con email e password oppure con Google; reset password via email
+- Home con bilancio totale, portafogli, ultime 3 transazioni, ultimi crediti e debiti
+- Inserimento di entrate e uscite con un **form a step**: Tipo → Importo → Titolo → Data → Categoria → Portafoglio → Riepilogo
+- Elenco transazioni raggruppato per giorno, dettaglio, modifica ed eliminazione
+- Portafogli: creazione (nome, importo, colore), modifica, eliminazione
+- Categorie di entrata e di uscita: creazione con icona, eliminazione
+- Grafici: andamento di uscite ed entrate negli **ultimi 6 mesi** (grafico a linee). Non c'è una vista annuale né per categoria.
+- Impostazioni: tema scuro, titoli in maiuscolo, import da Excel (.xlsx)
+
+## Stack
+
+- Flutter, SDK Dart `^3.5.4` (verificato con Flutter 3.47.6 / Dart 3.13.5)
+- `supabase_flutter` per auth, dati e realtime
+- `provider` per il tema
+- `fl_chart` e `carousel_slider` per i grafici
+- `excel`, `file_picker`, `open_file` per l'import
+- `google_sign_in` per l'accesso con Google
+- Le dipendenze Firebase (`firebase_core`, `firebase_auth`, `cloud_firestore`) e `sqflite` sono **residui** di versioni precedenti: vedi [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).
+
+## Avvio rapido
+
+```bash
+cd frontend/mobile
+flutter pub get
+flutter analyze        # oggi: 0 errori, 3 warning, 24 info
+flutter run            # con un dispositivo o emulatore Android collegato
+```
+
+Su Windows, `flutter pub get` chiede di attivare la **Modalità sviluppatore** (serve per i symlink dei plugin) prima di poter compilare.
+
+Web app di reset password:
+
+```bash
+cd frontend/change-password
+npm install
+npm start
+```
+
+## Documentazione
+
+- [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md): livelli, flussi (auth, dati, inserimento transazione), tema, navigazione
+- [docs/STRUTTURA.md](docs/STRUTTURA.md): mappa di cartelle e file con il ruolo di ciascuno
+- [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md): tabelle, colonne e RPC ricavate dal codice
+- [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, cosa no, bug noti, problemi di sicurezza
+- [docs/ANALISI_APK.md](docs/ANALISI_APK.md): cosa ha in più l'app attuale rispetto a questo snapshot, e come è stato verificato
+- [CLAUDE.md](CLAUDE.md): istruzioni per lavorare sul repository con Claude Code

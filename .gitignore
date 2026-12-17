@@ -1,0 +1,7 @@
+# Build Android compilate (es. docs/smart-wallet.apk, l'APK dell'app attuale):
+# binari pesanti, non vanno nel repository.
+*.apk
+*.aab
+
+# Output degli script di analisi dell'APK (tools/apk/)
+tools/apk/out/

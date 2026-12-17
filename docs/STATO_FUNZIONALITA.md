@@ -1,0 +1,96 @@
+# Stato delle funzionalità, bug noti e debito tecnico
+
+Fotografia del codice al commit `445c38e` (ottobre 2026; il codice applicativo risale a gennaio 2025). `flutter analyze` con Flutter 3.47.6: **0 errori, 3 warning, 24 info**. Il progetto compila; l'esecuzione su dispositivo **non** è stata verificata.
+
+Per il confronto con l'app attuale (cosa ha in più l'APK) vedi [ANALISI_APK.md](ANALISI_APK.md).
+
+Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funziona o è finto · ⚰️ codice morto
+
+## Inventario delle funzionalità
+
+| Area | Funzionalità | Stato | Note |
+|---|---|---|---|
+| Auth | Login con email e password | ✅ | Controllo della connessione prima del login |
+| Auth | Login e registrazione con Google | ✅ | Va verificata la configurazione OAuth su Supabase/Google |
+| Auth | Registrazione in 3 passi | 🟡 | Se `signUp` fallisce l'errore viene ignorato e si arriva comunque alla Home ([db.dart:173-186](../frontend/mobile/lib/common/services/db.dart#L173-L186)) |
+| Auth | Password dimenticata | ✅ | Email → web app su Netlify |
+| Auth | Logout | ✅ | Icona nell'app bar delle Impostazioni |
+| Home | Bilancio totale e differenza con i portafogli | ✅ | |
+| Home | Portafogli: lista, aggiunta, modifica, eliminazione | ✅ | Non c'è UI per riordinarli (`order_index`) |
+| Home | Ultime 3 transazioni | ✅ | |
+| Home | Ultimi crediti e debiti | 🟡 | Dipende dai nomi esatti `CREDITO`/`DEBITO`: vedi bug B4 |
+| Transazioni | **Form a step** di inserimento | ✅ | 7 step; il portafoglio è facoltativo |
+| Transazioni | Lista raggruppata per giorno | 🟡 | Il totale del giorno somma entrate e uscite senza segno (B1) |
+| Transazioni | Barra dei mesi per saltare nella lista | ❌ | Vedi B2 (è il "AGGIUSTARE DATE SCROLL" nel TODO) |
+| Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
+| Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; il modello non legge `wallet_id` |
+| Grafici | Andamento mensile di uscite ed entrate (ultimi 6 mesi) | 🟡 | Etichette bianche fisse, invisibili con il tema chiaro (B5) |
+| Grafici | Vista **annuale** | ❌ | Non esiste in questo snapshot |
+| Grafici | Per categoria | ⚰️ | `category_graphs.dart` è una copia di `date_graphs.dart` mai usata |
+| Categorie | Lista entrate e uscite, aggiunta con icona | ✅ | |
+| Categorie | Eliminazione | 🟡 | Bloccata se ci sono transazioni; la protezione di quelle di sistema usa nomi sbagliati (B4) |
+| Impostazioni | Tema scuro | ✅ | Salvato su Supabase e in SharedPreferences |
+| Impostazioni | Titoli in maiuscolo | ✅ | |
+| Impostazioni | Import da Excel | 🟡 | La UI dice ".csv" ma accetta solo `.xlsx`. Colonne A-E: titolo, importo, data, categoria, tipo. Una categoria sconosciuta diventa ALTRO. Un importo testuale con la virgola ("12,50") fa fallire il parsing. |
+| Impostazioni | Export | ❌ | Mostra "Funzionalità non ancora disponibile!"; il vecchio codice legge Firestore |
+| Account | Intera sezione | ⚰️ | **Non raggiungibile**: la voce "Account" in `settings_screen.dart` è commentata. Le schermate sotto esistono ma nessuno le apre. |
+| Account | Cambio password | ⚰️🟡 | Manderebbe l'email di reset, ma il testo mostra un indirizzo email **scritto nel codice**, non quello dell'utente ([change_password_screen.dart:100](../frontend/mobile/lib/screens/settings/account/change_password_screen.dart#L100)) |
+| Account | Cambio email | ⚰️❌ | Usa `auth.admin.updateUserById`, che richiede la service role key; la schermata OTP è incompleta |
+| Account | Elimina account | ⚰️❌ | Riporterebbe solo al login: non cancella nulla e non fa nemmeno il logout |
+| Offline | Cache locale SQLite | ⚰️ | Tutta commentata |
+| Notifiche | — | ⚰️ | `flutter_local_notifications` e i permessi Android ci sono, ma nessun codice li usa |
+
+## Bug noti (con causa)
+
+**B1. Totale giornaliero sbagliato.** [transactions_screen.dart:48](../frontend/mobile/lib/screens/transactions/transactions_screen.dart#L48) somma `element.amount` senza guardare `type`: un giorno con +100 e −30 mostra 130. Stesso problema in `credit_transactions_screen.dart`.
+
+**B2. La barra dei mesi non compare e, se comparisse, andrebbe in crash.**
+- [date_scroll_transactions_widget.dart:27](../frontend/mobile/lib/screens/transactions/components/date_scroll_transactions_widget.dart#L27) registra il listener dello scroll solo se `months.length > 1` **in `initState`**, quando la lista è ancora vuota perché i dati arrivano dopo dallo stream. Il listener quindi non viene mai registrato.
+- [transactions_generator.dart:70](../frontend/mobile/lib/screens/transactions/components/transactions_generator.dart#L70) usa `key: widget.setKey(i)`, ma `setKey` restituisce `void`: la `GlobalKey` finisce nella lista senza essere mai assegnata a un widget, e `keys[index].currentContext!` lancerebbe un'eccezione. In più `keys` cresce a ogni rebuild.
+
+**B3. I grafici non si aggiornano mentre la tab resta aperta.** [date_graphs.dart](../frontend/mobile/lib/screens/graphs/components/date_graphs.dart) calcola i dati solo in `initState` e non implementa `didUpdateWidget`.
+
+**B4. Nomi delle categorie speciali incoerenti.**
+- Seed e stream dei crediti: `CREDITO` / `DEBITO` (singolare): [initial_categories.dart:5-6](../frontend/mobile/lib/common/utils/initial_categories.dart#L5-L6), [db.dart:142](../frontend/mobile/lib/common/services/db.dart#L142)
+- Protezione contro l'eliminazione e `getRecentDebitsAndCredits` (non usata): `CREDITI` / `DEBITI` (plurale): [category_widget.dart:81-83](../frontend/mobile/lib/common/widgets/category_widget.dart#L81-L83), [db.dart:317](../frontend/mobile/lib/common/services/db.dart#L317)
+
+Risultato: CREDITO e DEBITO si possono eliminare (se non hanno transazioni) e a quel punto la sezione dei crediti si svuota. Nell'app attuale i plurali non ci sono più: il controllo è stato corretto o tolto (vedi [ANALISI_APK.md](ANALISI_APK.md)).
+
+**B5. Grafici illeggibili con il tema chiaro.** Etichette e pallini del carosello usano `Colors.white` e `Colors.grey` fissi.
+
+**B6. Colore casuale dei portafogli.** `Random().nextInt(walletColors.length - 1)` non sceglie mai l'ultimo colore; usa anche `Color.value`, deprecato.
+
+**B7. Percorsi Android fissi.** Import ed export scrivono in `/storage/emulated/0/Download/...`, che con lo scoped storage (Android 10 e successivi) può fallire.
+
+## Sicurezza
+
+| # | Problema | Dove | Cosa fare |
+|---|---|---|---|
+| S1 | **Password per app Gmail** di `smartwallet.app.help@gmail.com` in chiaro (dentro un blocco commentato, ma presente nella storia git) | [reset_password_screen.dart:48](../frontend/mobile/lib/screens/auth/reset_password_screen.dart#L48) | **Revocarla subito** dall'account Google e togliere il blocco. Se il repo è o è stato pubblico, considerarla compromessa. |
+| S2 | Supabase anon key nel codice (app e web app) | [main.dart:16-19](../frontend/mobile/lib/main.dart#L16-L19), `supabase-client.js` | La anon key è pensata per essere pubblica, ma allora **le RLS sono l'unica difesa**: verificarle (checklist in [BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). Per comodità, spostarla in `--dart-define`. |
+| S3 | Email personale scritta nella UI | [change_password_screen.dart:100](../frontend/mobile/lib/screens/settings/account/change_password_screen.dart#L100) | Sostituirla con l'email della sessione |
+| S4 | Build di release firmata con la chiave di debug | `android/app/build.gradle` | Configurare un keystore di release fuori dal repo |
+| S5 | `FlutterDownloader.initialize(debug: true)` | `main.dart:22` | Il TODO nel codice dice di toglierlo prima della build |
+| S6 | `check_user_exists` permette di sapere se un'email è registrata | RPC | Accettabile per una app personale; altrimenti rimuoverla |
+
+## Debito tecnico
+
+- **Codice duplicato**: la join transazioni-categorie è copiata 5 volte; `TransactionsScreen` e `CreditTransactionsScreen` sono quasi identiche, così come `DateGraphs` e `CategoryGraphs` e i due dialog di aggiunta categoria (uno nel file `add_expense_category_widget copy.dart`).
+- **Stream creati nel `build`**: ogni rebuild apre nuove sottoscrizioni realtime, e ogni `TransactionCard` ne ha una propria.
+- **`Db` fa tutto** e mostra perfino un `AlertDialog` (`deleteCategory` riceve un `BuildContext`).
+- **Errori ignorati**: molti `catch (e) { print(e); }`, ~30 `print` di debug ("SALVE E BENVENTUO…", "MO TI FACCIO LO SHOW").
+- **`enum Type`** in `utils.dart` nasconde `dart:core.Type`.
+- **Dipendenze inutili** in `pubspec.yaml`: `firebase_*`, `cloud_firestore`, `sqflite`, `localization`, `flutter_email_sender`, `mailer`, `flutter_local_notifications`, `material` (non usate o usate solo da codice morto).
+- **Firebase residuo**: `google-services.json` con un package diverso, `firebase.json` che punta a un file inesistente, 11 file con import di Firestore.
+- **Nessun test reale**: `test/widget_test.dart` è il template del contatore e fallirebbe.
+- **Artefatti nel commit**: `android/build/reports/problems/problems-report.html`.
+- **Testi**: tutti in italiano direttamente nel codice, nonostante `supportedLocales: [en, it]`.
+
+## TODO dell'autore ([lib/da fare.txt](../frontend/mobile/lib/da%20fare.txt))
+
+```
+- TRANSACTION SCREEN (AGGIUSTARE DATE SCROLL, )   → bug B2
+- CREDIT SCREEN (AGGIUSTARE DATE SCROLL,)         → bug B2
+- GRAFICI                                         → solo andamento a 6 mesi; manca la vista annuale
+- AGGIUNGI COLORI WALLET                          → solo 5 colori predefiniti
+```
