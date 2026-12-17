@@ -23,7 +23,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Home | Ultime 3 transazioni | ✅ | |
 | Home | Ultimi crediti e debiti | 🟡 | Dipende dai nomi esatti `CREDITO`/`DEBITO`: vedi bug B4 |
 | Transazioni | **Form a step** di inserimento | ✅ | 7 step; il portafoglio è facoltativo |
-| Transazioni | Lista raggruppata per giorno | 🟡 | Il totale del giorno somma entrate e uscite senza segno (B1) |
+| Transazioni | Lista raggruppata per giorno | ✅ | Totale del giorno con il segno (B1 corretto) |
 | Transazioni | Barra dei mesi per saltare nella lista | ❌ | Vedi B2 (è il "AGGIUSTARE DATE SCROLL" nel TODO) |
 | Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
 | Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; modifica ed eliminazione non aggiornano il portafoglio (B8) |
@@ -44,7 +44,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 
 ## Bug noti (con causa)
 
-**B1. Totale giornaliero sbagliato.** [transactions_screen.dart:48](../frontend/mobile/lib/screens/transactions/transactions_screen.dart#L48) somma `element.amount` senza guardare `type`: un giorno con +100 e −30 mostra 130. Stesso problema in `credit_transactions_screen.dart`.
+**B1. ✅ Corretto il 17/12/2026: totale giornaliero sbagliato.** `transactions_screen.dart` e `credit_transactions_screen.dart` sommavano `element.amount` senza guardare `type`: un giorno con +100 e −30 mostrava 130. Ora sommano `TransactionModel.signedAmount` (le uscite in negativo) e `DateTransactionWidget` mostra il segno, come le card: `+70 €`, `-30 €`.
 
 **B2. La barra dei mesi non compare e, se comparisse, andrebbe in crash.**
 - [date_scroll_transactions_widget.dart:27](../frontend/mobile/lib/screens/transactions/components/date_scroll_transactions_widget.dart#L27) registra il listener dello scroll solo se `months.length > 1` **in `initState`**, quando la lista è ancora vuota perché i dati arrivano dopo dallo stream. Il listener quindi non viene mai registrato.

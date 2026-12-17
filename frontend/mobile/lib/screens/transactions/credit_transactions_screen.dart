@@ -46,7 +46,7 @@ class _CreditTransactionsScreenState extends State<CreditTransactionsScreen> {
           tempTransactions[day] = {"transactions": [], "totalAmount": 0.0};
         }
         tempTransactions[day]!["transactions"]!.add(element);
-        tempTransactions[day]!["totalAmount"] += element.amount;
+        tempTransactions[day]!["totalAmount"] += element.signedAmount;
       }
     }
 

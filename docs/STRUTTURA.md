@@ -52,6 +52,7 @@ mobile/
 │   ├── graphs_data_test.dart   test della logica dei grafici (gruppi, totali, categorie, formati)
 │   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe)
 │   ├── initial_amount_test.dart   importo iniziale: pulsante "Annulla differenza", dialog, lettura degli importi
+│   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1)
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
 ```

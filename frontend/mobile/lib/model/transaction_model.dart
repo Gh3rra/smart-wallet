@@ -29,6 +29,9 @@ class TransactionModel {
     required this.isSynced,
   });
 
+  /// amount è sempre positivo: le uscite contano in negativo.
+  double get signedAmount => type == Type.entrata ? amount : -amount;
+
   TransactionModel copyWith({
     int? id,
     String? title,

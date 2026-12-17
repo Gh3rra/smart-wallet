@@ -27,7 +27,7 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 cd frontend/mobile
 flutter pub get
 flutter analyze            # riferimento attuale: 0 errori, 3 warning, 24 info
-flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart
+flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart
 flutter run                # dispositivo o emulatore Android
 flutter build apk --release
 ```

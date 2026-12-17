@@ -23,7 +23,7 @@ class DateTransactionWidget extends StatelessWidget {
                 fontWeight: FontWeight.w500),
           ),
           Text(
-            "${formatDoubleToString(totalAmount)} €",
+            "${totalAmount > 0 ? "+" : ""}${formatDoubleToString(totalAmount)} €",
             style:  TextStyle(
                 color: Theme.of(context)
                                                             .colorScheme
