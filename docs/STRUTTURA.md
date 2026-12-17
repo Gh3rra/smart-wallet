@@ -45,7 +45,7 @@ mobile/
 │   ├── icons/add_rounded_icon.svg
 │   └── download/               esempio.xlsx e how_to_import_transactions.pdf (guida all'import)
 ├── android/                    progetto Gradle (Groovy DSL): AGP 8.11.1, Kotlin 2.2.20, Gradle 8.14, compileSdk 36
-│   ├── app/build.gradle        applicationId com.smartwallet.mobile; versione da pubspec (1.2.1+5); release firmata con la chiave DEBUG, la stessa dell'APK attuale (S4)
+│   ├── app/build.gradle        applicationId com.smartwallet.mobile; versione da pubspec (1.2.2+6); release firmata con la chiave DEBUG, la stessa dell'APK attuale (S4)
 │   ├── app/src/main/AndroidManifest.xml  permessi (internet, notifiche), receiver delle notifiche programmate, predictive back attivo
 │   ├── app/src/main/res/drawable/ic_notification.xml  icona piccola delle notifiche
 │   ├── app/src/main/res/raw/keep.xml   salva ic_notification dallo shrink della release
