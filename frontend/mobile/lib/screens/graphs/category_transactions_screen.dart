@@ -6,7 +6,7 @@ import 'package:mobile/model/category_model.dart';
 import 'package:mobile/model/transaction_model.dart';
 import 'package:mobile/screens/graphs/components/graphs_data.dart';
 
-enum _SortMode { date, amount }
+enum SortMode { date, amount }
 
 /// Dettaglio di una categoria nel periodo scelto nella pagina Grafici
 /// (mese, anno o solo la barra selezionata). Specifica: docs/SPEC_GRAFICI.md §2
@@ -41,7 +41,7 @@ class _CategoryTransactionsScreenState
       Db().getTransactions();
   final Stream<List<Map<String, dynamic>>> _categoriesStream =
       Db().getCategoriesStream();
-  _SortMode _sort = _SortMode.date;
+  SortMode _sort = SortMode.date;
 
   /// Stream della singola transazione, richiesto da TransactionCard per il dettaglio.
   Stream<Map<String, dynamic>> _streamOf(TransactionModel t) =>
@@ -136,31 +136,9 @@ class _CategoryTransactionsScreenState
                 style: TextStyle(color: colors.onSurface, fontSize: 17),
               ),
             ),
-            PopupMenuButton<_SortMode>(
-              tooltip: "Ordina",
-              color: colors.surfaceContainer,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+            SortButton(
+              value: _sort,
               onSelected: (mode) => setState(() => _sort = mode),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: _SortMode.date,
-                  child: Text("Per data",
-                      style: TextStyle(color: colors.onSurface, fontSize: 16)),
-                ),
-                PopupMenuItem(
-                  value: _SortMode.amount,
-                  child: Text("Per importo",
-                      style: TextStyle(color: colors.onSurface, fontSize: 16)),
-                ),
-              ],
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle, color: colors.tertiary),
-                child: Icon(Icons.sort_rounded, color: colors.onSurface),
-              ),
             ),
           ],
         ),
@@ -174,7 +152,7 @@ class _CategoryTransactionsScreenState
               style: TextStyle(color: colors.onTertiary, fontSize: 15),
             ),
           )
-        else if (_sort == _SortMode.date)
+        else if (_sort == SortMode.date)
           ..._byDate(context, transactions)
         else
           ..._byAmount(transactions),
@@ -183,7 +161,8 @@ class _CategoryTransactionsScreenState
   }
 
   /// "Per data": un'intestazione per giorno e le transazioni del giorno in un'unica card.
-  List<Widget> _byDate(BuildContext context, List<TransactionModel> transactions) {
+  List<Widget> _byDate(
+      BuildContext context, List<TransactionModel> transactions) {
     final colors = Theme.of(context).colorScheme;
     final sign = amountSign(widget.type);
     return [
@@ -235,13 +214,52 @@ class _CategoryTransactionsScreenState
 
   // Stessa logica di TransactionsGenerator: le righe di un giorno formano
   // un'unica card arrotondata solo in cima e in fondo.
-  static EdgeInsets _rowPadding({required bool isFirst, required bool isLast}) =>
+  static EdgeInsets _rowPadding(
+          {required bool isFirst, required bool isLast}) =>
       EdgeInsets.only(
           left: 25, right: 25, top: isFirst ? 10 : 0, bottom: isLast ? 10 : 0);
 
-  static BorderRadius _rowRadius({required bool isFirst, required bool isLast}) =>
+  static BorderRadius _rowRadius(
+          {required bool isFirst, required bool isLast}) =>
       BorderRadius.vertical(
         top: isFirst ? const Radius.circular(22) : Radius.zero,
         bottom: isLast ? const Radius.circular(22) : Radius.zero,
       );
+}
+
+/// Pulsante dell'ordinamento: la voce attiva ha la spunta (O3).
+class SortButton extends StatelessWidget {
+  const SortButton({super.key, required this.value, required this.onSelected});
+
+  final SortMode value;
+  final ValueChanged<SortMode> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    CheckedPopupMenuItem<SortMode> item(SortMode mode, String label) =>
+        CheckedPopupMenuItem(
+          value: mode,
+          checked: mode == value,
+          child: Text(label,
+              style: TextStyle(color: colors.onSurface, fontSize: 16)),
+        );
+    return PopupMenuButton<SortMode>(
+      tooltip: "Ordina",
+      color: colors.surfaceContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        item(SortMode.date, "Per data"),
+        item(SortMode.amount, "Per importo")
+      ],
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration:
+            BoxDecoration(shape: BoxShape.circle, color: colors.tertiary),
+        child: Icon(Icons.sort_rounded, color: colors.onSurface),
+      ),
+    );
+  }
 }

@@ -50,7 +50,7 @@ mobile/
 ├── tool/dati_prova.dart        genera l'Excel con le transazioni inventate per l'account di prova
 ├── test/
 │   ├── graphs_data_test.dart   test della logica dei grafici (gruppi, totali, categorie, formati)
-│   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe)
+│   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe, spunta del menu di ordinamento)
 │   ├── initial_amount_test.dart   importo iniziale: pulsante "Annulla differenza", dialog, lettura degli importi
 │   ├── categories_test.dart    cestino nascosto per ALTRO, CREDITO e DEBITO (B4)
 │   ├── wallets_test.dart       colore casuale dei portafogli (B6)
@@ -145,7 +145,7 @@ lib/
     │
     ├── graphs/
     │   ├── graphs_screen.dart              GraphsScreen (stream + join) → GraphsView (tipo, periodo, pagina, barra selezionata)
-    │   ├── category_transactions_screen.dart  dettaglio di una categoria nel periodo, per data o per importo
+    │   ├── category_transactions_screen.dart  dettaglio di una categoria nel periodo, per data o per importo (SortButton, con la spunta sulla voce attiva)
     │   └── components/
     │       ├── graphs_data.dart            logica pura: gruppi del mese e dell'anno, totali, categorie, ordinamenti, formati
     │       ├── graphs.dart                 grafico a barre (asse Y a destra, linee tratteggiate, tap sulle barre)

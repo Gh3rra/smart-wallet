@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/common/utils/utils.dart';
+import 'package:mobile/screens/graphs/category_transactions_screen.dart';
 import 'package:mobile/screens/graphs/graphs_screen.dart';
 import 'package:mobile/theme/theme_constants.dart';
 
@@ -148,5 +149,39 @@ void main() {
       DateTime(2026, 12, 15),
       "8-14 Dicembre 2026",
     ]);
+  });
+
+  testWidgets("il menu di ordinamento segna la voce attiva (O3)",
+      (tester) async {
+    var sort = SortMode.date;
+    await tester.pumpWidget(MaterialApp(
+      theme: darkTheme,
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => SortButton(
+            value: sort,
+            onSelected: (mode) => setState(() => sort = mode),
+          ),
+        ),
+      ),
+    ));
+    Finder item(String label) =>
+        find.widgetWithText(CheckedPopupMenuItem<SortMode>, label);
+    Finder check(String label) =>
+        find.descendant(of: item(label), matching: find.byIcon(Icons.done));
+
+    await tester.tap(find.byIcon(Icons.sort_rounded));
+    await tester.pumpAndSettle();
+    expect(check("Per data"), findsOneWidget);
+    expect(check("Per importo"), findsNothing);
+
+    await tester.tap(item("Per importo"));
+    await tester.pumpAndSettle();
+    expect(sort, SortMode.amount);
+
+    await tester.tap(find.byIcon(Icons.sort_rounded));
+    await tester.pumpAndSettle();
+    expect(check("Per data"), findsNothing);
+    expect(check("Per importo"), findsOneWidget);
   });
 }

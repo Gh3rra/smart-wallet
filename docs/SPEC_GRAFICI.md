@@ -109,7 +109,7 @@ SALUTE                                    ← nome della categoria (grassetto, g
 - **Periodo:** lo stesso della pagina Grafici al momento del tap: il mese o l'anno visualizzato, oppure **solo il gruppo selezionato** se c'è una barra selezionata (confermato).
 - **Titolo:** nome della categoria, maiuscolo e in grassetto (circa 26 sp), sotto la freccia indietro.
 - **Sottotitolo:** totale della categoria nel periodo **con i decimali** (`formatDoubleToString`: al massimo 2 decimali, senza zeri finali), poi ` · ` e il periodo in grigio (`2026` o `Dicembre 2026`). Con un gruppo selezionato il formato non si vede negli screenshot. Proposta: `8-14 Dicembre 2026` per un blocco di giorni, `Maggio 2026` per un mese.
-- **Pulsante di ordinamento:** cerchio grigio scuro (`tertiary`) con l'icona `Icons.sort`. Apre un menu a comparsa (sfondo `surfaceContainer`) con **"Per data"** e **"Per importo"**. Predefinito: Per data.
+- **Pulsante di ordinamento:** cerchio grigio scuro (`tertiary`) con l'icona `Icons.sort`. Apre un menu a comparsa (sfondo `surfaceContainer`) con **"Per data"** e **"Per importo"**. Predefinito: Per data. La voce attiva ha la spunta (`CheckedPopupMenuItem`): gli screenshot dell'app attuale non lo mostrano, l'ha aggiunta la correzione O3 del collaudo.
 - **Per data:** transazioni raggruppate per giorno, dal più recente. Intestazione `dd MMMM yyyy` in italiano con il mese maiuscolo (`09 Dicembre 2026`) e il totale del giorno in grigio a destra (`-12,50 €`). Le transazioni dello stesso giorno stanno **in un'unica card**, su più righe, come in `transactions_generator.dart`.
 - **Per importo:** lista piatta, **senza intestazioni dei giorni**, una card per transazione, dall'importo più alto al più basso.
 - **Riga della transazione:** icona della categoria nel cerchio colorato, titolo su una riga con i puntini se troppo lungo, data `dd/MM/yyyy` in grigio sotto, importo con il segno e il colore del tipo a destra (`-12,50 €`).
@@ -166,7 +166,7 @@ Come funziona:
 - **Formati:** i nomi dei mesi sono in una costante (`monthNames`), quindi non serve `initializeDateFormatting`; importi interi con `NumberFormat('#,##0', 'it_IT')`, importi con decimali con `formatDoubleToString`.
 - **Colori:** solo dal tema (B5). Barre colorate con `onPrimary`/`onSecondary` e, quando sono grigie, con `onSurface` al 20%; pill selezionata `surfaceContainer`; card `secondary`; testo secondario `onTertiary`.
 - **Modello:** `TransactionModel.fromMap` converte `amount` con `(num).toDouble()`, perché Supabase restituisce un `int` per gli importi interi (per esempio 352).
-- **Test:** `test/graphs_data_test.dart` (logica: febbraio, anni bisestili, passaggio d'anno, percentuali, formati, join) e `test/graphs_view_test.dart` (widget: tap e secondo tap, barra vuota, Entrate, `1 a`, swipe, periodo passato al dettaglio).
+- **Test:** `test/graphs_data_test.dart` (logica: febbraio, anni bisestili, passaggio d'anno, percentuali, formati, join) e `test/graphs_view_test.dart` (widget: tap e secondo tap, barra vuota, Entrate, `1 a`, swipe, periodo passato al dettaglio, spunta del menu di ordinamento).
 - `fl_chart` e `carousel_slider` non sono più usati dai grafici, ma restano nel `pubspec.yaml`.
 
 Colori del tema scuro, per riferimento: sfondo `#000000`, card `#2A2A2A`, pill selezionata `#1A2330`, barre non selezionate `#373639`, testo secondario `#909092`, rosso `#FF6161`, blu `#6197FF`.
