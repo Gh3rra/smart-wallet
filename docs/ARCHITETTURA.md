@@ -102,6 +102,8 @@ AuthGate
                e ChangePasswordScreen esistono ma non si possono raggiungere)
 ```
 
+Il tasto Indietro fa solo il pop della schermata, del dialog o del menu aperto: non ci sono `WillPopScope` né `PopScope`. Il manifest attiva il "predictive back" (`android:enableOnBackInvokedCallback="true"`): con il `targetSdk` 36 su Android 16 è già attivo di default, e così si comporta allo stesso modo anche da Android 13 a 15. Chi aggiunge un controllo sull'uscita da una schermata deve usare `PopScope`: `WillPopScope` con il predictive back non funziona.
+
 ## Flusso dei dati
 
 ### Lettura: stream realtime + join fatta nel client

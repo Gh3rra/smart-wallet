@@ -44,6 +44,7 @@ mobile/
 │   └── download/               esempio.xlsx e how_to_import_transactions.pdf (guida all'import)
 ├── android/                    progetto Gradle (Groovy DSL): AGP 8.11.1, Kotlin 2.2.20, Gradle 8.14, compileSdk 36
 │   ├── app/build.gradle        applicationId com.smartwallet.mobile; release firmata con la chiave DEBUG
+│   ├── app/src/main/AndroidManifest.xml  permessi (internet, notifiche non usate), predictive back attivo
 │   ├── app/google-services.json ⚰️ package com.example.smart_wallet (non combacia; il plugin gms non è applicato)
 │   └── build/reports/…         ⚠️ report di build finito per errore nel commit
 ├── ios/ macos/ linux/ windows/ web/   scaffolding standard di Flutter, mai personalizzato
