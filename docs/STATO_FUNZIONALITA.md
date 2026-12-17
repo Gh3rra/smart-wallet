@@ -24,7 +24,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Home | Ultimi crediti e debiti | ✅ | Usa le categorie `CREDITO`/`DEBITO`, che non si possono eliminare (B4 corretto) |
 | Transazioni | **Form a step** di inserimento | ✅ | 7 step; il portafoglio è facoltativo |
 | Transazioni | Lista raggruppata per giorno | ✅ | Totale del giorno con il segno (B1 corretto) |
-| Transazioni | Barra dei mesi per saltare nella lista | ✅ | B2 corretto: compare scorrendo, se ci sono almeno due mesi |
+| Transazioni | Barra dei mesi per saltare nella lista | ✅ | B2 corretto: compare scorrendo, se ci sono almeno due mesi. Una pill evidenzia il mese che si sta guardando e la barra scorre da sola per tenerla in vista |
 | Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
 | Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; modifica ed eliminazione non aggiornano il portafoglio (B8) |
 | Grafici | Spese/Entrate per mese (gruppi di 7 giorni) e per anno (12 mesi), swipe tra i periodi, tap su una barra per filtrare | ✅ | Riscritti secondo [SPEC_GRAFICI.md](SPEC_GRAFICI.md); coperti da test di logica e widget, non provati su un dispositivo |

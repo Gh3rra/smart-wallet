@@ -56,7 +56,7 @@ mobile/
 │   ├── categories_test.dart    cestino nascosto per ALTRO, CREDITO e DEBITO (B4)
 │   ├── wallets_test.dart       colore casuale dei portafogli (B6)
 │   ├── import_files_test.dart  salvataggio di istruzioni ed esempio dal dialog di import (B7)
-│   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1), giorni, mesi e barra dei mesi (B2)
+│   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1), giorni, mesi e barra dei mesi (B2), con la pill sul mese visibile
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
 ```
@@ -139,7 +139,7 @@ lib/
     │       ├── transaction_edit_widget.dart modifica: titolo, importo, data, categoria
     │       ├── transactions_generator.dart lista per giorno con card raggruppate
     │       ├── date_transaction_widget.dart intestazione del giorno con il totale
-    │       ├── date_scroll_transactions_widget.dart barra dei mesi per saltare nella lista
+    │       ├── date_scroll_transactions_widget.dart barra dei mesi: pill sul mese visibile, tocco per saltare
     │       ├── scrollable_title.dart       SliverAppBar con titolo che si sposta
     │       ├── search_bar_widget.dart      ⚠️ campo "Cerca" senza logica
     │       └── credits_screen.dart         ⚰️ vecchia versione Firestore, commentata

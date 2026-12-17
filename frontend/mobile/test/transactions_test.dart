@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/common/utils/utils.dart';
+import 'package:mobile/screens/graphs/components/graphs_data.dart'
+    show monthNames;
 import 'package:mobile/screens/transactions/components/date_scroll_transactions_widget.dart';
 import 'package:mobile/screens/transactions/components/date_transaction_widget.dart';
 import 'package:mobile/screens/transactions/transactions_screen.dart';
@@ -55,8 +57,9 @@ void main() {
     final now = DateTime.now();
     final previousYear = "Dicembre ${now.year - 1}";
 
-    Future<ScrollController> pumpBar(
-        WidgetTester tester, List<DateTime> months) async {
+    /// Ogni mese è alto [heights] (1500 se non indicato).
+    Future<ScrollController> pumpBar(WidgetTester tester, List<DateTime> months,
+        {List<double>? heights}) async {
       final keys = {for (final m in months) m: GlobalKey()};
       final controller = ScrollController();
       await tester.pumpWidget(MaterialApp(
@@ -74,10 +77,10 @@ void main() {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
-                      for (final m in months)
+                      for (final (i, m) in months.indexed)
                         Container(
                             key: keys[m],
-                            height: 1500,
+                            height: heights?[i] ?? 1500,
                             alignment: Alignment.topLeft,
                             child: Text("giorno di ${m.month}/${m.year}")),
                     ]),
@@ -115,6 +118,81 @@ void main() {
       controller.jumpTo(200);
       await tester.pump();
       expect(find.text("Gennaio"), findsNothing);
+    });
+
+    /// Il mese ha la pill se il suo testo ha il colore delle pill evidenziate.
+    bool highlighted(WidgetTester tester, String label) =>
+        tester.widget<Text>(find.text(label)).style?.color ==
+        darkTheme.colorScheme.onPrimary;
+
+    final january = DateTime(now.year, 1);
+    final december = DateTime(now.year - 1, 12);
+    final november = DateTime(now.year - 1, 11);
+    final previousNovember = "Novembre ${now.year - 1}";
+
+    testWidgets("la pill segue il mese che si sta guardando", (tester) async {
+      final controller = await pumpBar(tester, [january, december, november]);
+
+      controller.jumpTo(200);
+      await tester.pumpAndSettle();
+      expect(highlighted(tester, "Gennaio"), isTrue);
+      expect(highlighted(tester, previousYear), isFalse);
+
+      // Il primo giorno di dicembre (a 300 + 1500) sale fino alla barra (96).
+      controller.jumpTo(1800 - 96);
+      await tester.pumpAndSettle();
+      expect(highlighted(tester, "Gennaio"), isFalse);
+      expect(highlighted(tester, previousYear), isTrue);
+
+      controller.jumpTo(1600);
+      await tester.pumpAndSettle();
+      expect(highlighted(tester, "Gennaio"), isTrue);
+    });
+
+    testWidgets("in fondo alla lista la pill va sull'ultimo mese, anche corto",
+        (tester) async {
+      // Il primo giorno di novembre non arriva mai alla barra.
+      final controller = await pumpBar(tester, [january, december, november],
+          heights: [1500, 1500, 200]);
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(highlighted(tester, previousNovember), isTrue);
+    });
+
+    testWidgets("toccando un mese corto la pill resta su quel mese",
+        (tester) async {
+      // Dicembre e novembre sono corti: toccando dicembre la lista si ferma
+      // in fondo, dove la pill andrebbe su novembre.
+      final controller = await pumpBar(tester, [january, december, november],
+          heights: [1500, 200, 200]);
+      controller.jumpTo(200);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(previousYear));
+      await tester.pumpAndSettle();
+      expect(controller.offset, controller.position.maxScrollExtent);
+      expect(highlighted(tester, previousYear), isTrue);
+      expect(highlighted(tester, previousNovember), isFalse);
+
+      // Appena si scorre a mano, la pill torna a seguire la lista.
+      controller.jumpTo(1000);
+      await tester.pumpAndSettle();
+      expect(highlighted(tester, "Gennaio"), isTrue);
+    });
+
+    testWidgets("con tanti mesi la barra porta in vista la pill",
+        (tester) async {
+      final months = [
+        for (var i = 0; i < 14; i++) DateTime(now.year - 1, 12 - i)
+      ];
+      final controller = await pumpBar(tester, months);
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+
+      final oldest = "${monthNames[months.last.month - 1]} ${months.last.year}";
+      expect(highlighted(tester, oldest), isTrue);
+      final x = tester.getCenter(find.text(oldest)).dx;
+      expect(x, inInclusiveRange(0, 800));
     });
   });
 }
