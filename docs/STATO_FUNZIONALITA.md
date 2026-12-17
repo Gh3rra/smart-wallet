@@ -67,12 +67,14 @@ Risultato: CREDITO e DEBITO si possono eliminare (se non hanno transazioni) e a 
 - l'inserimento con `p_wallet_id` aggiorna `wallets.amount` e `users.total_wallet`;
 - modifica ed eliminazione correggono solo `total_balance`, quindi il saldo del portafoglio va sistemato a mano.
 
-Proposta, ancora da decidere: aggiungere una colonna `wallet_id` nullable con `references wallets(id) on delete set null`.
+Decisione del 17/12/2026: **per ora resta così**, si correggerà più avanti. La proposta da riprendere è aggiungere una colonna `wallet_id` nullable con `references wallets(id) on delete set null`.
 - Finché il portafoglio esiste, modifica ed eliminazione lo aggiornano.
 - Quando il portafoglio viene eliminato, Postgres azzera `wallet_id` nelle sue transazioni, che da quel momento non toccano più nessun portafoglio.
 - Le transazioni già esistenti restano senza portafoglio e funzionano come oggi.
 
-**B9. Un id inesistente porta i totali a NULL** (database). `edit_`/`delete_transaction_and_update_balance`, `edit_wallet` e `delete_wallet` leggono la riga con `select … into` senza controllare di averla trovata. Se la riga non c'è (per esempio è già stata eliminata da un altro dispositivo o con un doppio tap), le variabili restano NULL e `total_balance` o `total_wallet` diventano NULL. Basta aggiungere `if not found then raise exception …` dopo la `select`.
+**B9. ✅ Corretto il 17/12/2026: un id inesistente portava i totali a NULL** (database). `edit_`/`delete_transaction_and_update_balance`, `edit_wallet` e `delete_wallet` leggevano la riga con `select … into` senza controllare di averla trovata. Se la riga non c'era (già eliminata da un altro dispositivo o con un doppio tap), i conti si facevano con NULL e `total_balance` o `total_wallet` diventavano NULL.
+
+La correzione è [supabase/correzione_b9.sql](../supabase/correzione_b9.sql), eseguita su Supabase: ora eliminare una riga che non c'è più non fa nulla, mentre modificarla restituisce un errore. Prima di eseguirla nessun utente aveva totali NULL. È stata provata su PGlite (un Postgres in WebAssembly): le funzioni vecchie riproducevano il bug in tutti e 4 i casi, quelle nuove lasciano i totali invariati e danno gli stessi risultati nei casi normali.
 
 ## Sicurezza
 

@@ -17,6 +17,7 @@ smart-wallet/
 │   ├── compare_texts.py        confronto file e testi APK ↔ repository
 │   └── apk_context.py          ricerca di parole con il contesto
 ├── supabase/estratto_schema.sql   RLS, policy, trigger e funzioni copiati dal database (vedi BACKEND_SUPABASE.md)
+├── supabase/correzione_b9.sql    correzione del bug B9, eseguita su Supabase il 17/12/2026
 ├── tools/app/ui.py             comandi adb per pilotare l'app sull'emulatore (vedi COLLAUDO.md)
 ├── .vscode/settings.json       solo l'impostazione Java "interactive"
 └── frontend/

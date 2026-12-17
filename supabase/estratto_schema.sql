@@ -5,6 +5,10 @@
 -- public.type. Le colonne sono descritte in docs/BACKEND_SUPABASE.md.
 -- L'export ha perso l'indentazione originale delle funzioni.
 -- È un riferimento da leggere: non eseguirlo così com'è sul progetto.
+--
+-- Il 17/12/2026 delete_/edit_transaction_and_update_balance, edit_wallet e
+-- delete_wallet sono state sostituite con supabase/correzione_b9.sql: qui
+-- c'è il testo di quel file.
 
 -- RLS
 
@@ -89,146 +93,140 @@ end;
 $function$;
 
 
-CREATE OR REPLACE FUNCTION public.delete_transaction_and_update_balance(p_id bigint)
- RETURNS void
- LANGUAGE plpgsql
-AS $function$
+create or replace function public.delete_transaction_and_update_balance(p_id bigint)
+returns void
+language plpgsql
+as $function$
 declare
- p_amount numeric;
- p_type public.type;
+  p_amount numeric;
+  p_type public.type;
 begin
- select amount,type
- into p_amount,p_type
- from transactions
- where id = p_id;
+  select amount, type
+  into p_amount, p_type
+  from transactions
+  where id = p_id;
 
+  if not found then
+    return;
+  end if;
 
- if p_type = 'entrata'
- then
- update users
- set
- total_balance = total_balance - p_amount
- where id = auth.uid();
- else
- update users
- set
- total_balance = total_balance + p_amount
- where id = auth.uid();
- end if;
- delete from transactions
- where id = p_id;
- exception
- when others then
- -- In caso di errore, fai rollback
- raise exception 'Errore nella transazione o nell''aggiornamento del bilancio: %', sqlerrm;
+  if p_type = 'entrata' then
+    update users set total_balance = total_balance - p_amount where id = auth.uid();
+  else
+    update users set total_balance = total_balance + p_amount where id = auth.uid();
+  end if;
+
+  delete from transactions where id = p_id;
+exception
+  when others then
+    raise exception 'Errore nella transazione o nell''aggiornamento del bilancio: %', sqlerrm;
 end;
 $function$;
 
 
-CREATE OR REPLACE FUNCTION public.delete_wallet(p_id bigint)
- RETURNS void
- LANGUAGE plpgsql
-AS $function$declare
- p_amount numeric;
- p_order_index int;
-begin
- select amount,order_index
- into p_amount,p_order_index
- from wallets
- where id = p_id;
-
- update users
- set total_wallet = total_wallet - p_amount
- where id = auth.uid();
-
- delete from wallets
- where id = p_id;
-
- update wallets
- set order_index = order_index - 1
- where order_index > p_order_index;
-
- exception
- when others then
- -- In caso di errore, fai rollback
- raise exception 'Errore nell''eliminazione del wallet o nell''aggiornamento del totale wallet: %', sqlerrm;
-end;$function$;
-
-
-CREATE OR REPLACE FUNCTION public.edit_transaction_and_update_balance(p_id bigint, p_title text, p_amount numeric, p_category_id bigint, p_date timestamp without time zone)
- RETURNS void
- LANGUAGE plpgsql
-AS $function$
+create or replace function public.delete_wallet(p_id bigint)
+returns void
+language plpgsql
+as $function$
 declare
- p_difference numeric;
- p_type public.type;
+  p_amount numeric;
+  p_order_index int;
 begin
+  select amount, order_index
+  into p_amount, p_order_index
+  from wallets
+  where id = p_id;
 
- select amount, type
- into p_difference,p_type
- from transactions
- where id = p_id;
+  if not found then
+    return;
+  end if;
 
- update transactions
- set title = p_title,
- amount = p_amount,
- category_id = p_category_id,
- date = p_date
- where id = p_id;
+  update users set total_wallet = total_wallet - p_amount where id = auth.uid();
 
- p_difference = p_amount - p_difference;
+  delete from wallets where id = p_id;
 
- if p_type = 'entrata'
- then
- update users
- set
- total_balance = total_balance + p_difference
- where id = auth.uid();
- else
- update users
- set
- total_balance = total_balance - p_difference
- where id = auth.uid();
- end if;
-
- exception
- when others then
- -- In caso di errore, fai rollback
- raise exception 'Errore nella modifica della transazione o nell''aggiornamento del totale balance: %', sqlerrm;
+  update wallets
+  set order_index = order_index - 1
+  where order_index > p_order_index;
+exception
+  when others then
+    raise exception 'Errore nell''eliminazione del wallet o nell''aggiornamento del totale wallet: %', sqlerrm;
 end;
 $function$;
 
 
-CREATE OR REPLACE FUNCTION public.edit_wallet(p_id bigint, p_name text, p_amount numeric, p_color bigint)
- RETURNS void
- LANGUAGE plpgsql
-AS $function$
+create or replace function public.edit_transaction_and_update_balance(
+  p_id bigint,
+  p_title text,
+  p_amount numeric,
+  p_category_id bigint,
+  p_date timestamp without time zone
+)
+returns void
+language plpgsql
+as $function$
 declare
- p_difference numeric;
+  p_difference numeric;
+  p_type public.type;
 begin
+  select amount, type
+  into p_difference, p_type
+  from transactions
+  where id = p_id;
 
- select amount
- into p_difference
- from wallets
- where id = p_id;
+  if not found then
+    raise exception 'Transazione % non trovata', p_id;
+  end if;
 
- p_difference = p_amount - p_difference;
+  update transactions
+  set title = p_title,
+      amount = p_amount,
+      category_id = p_category_id,
+      date = p_date
+  where id = p_id;
 
- update wallets
- set name = p_name,
- amount = amount + p_difference,
- color = p_color
- where id = p_id;
+  p_difference = p_amount - p_difference;
 
- update users
- set
- total_wallet = total_wallet + p_difference
- where id = auth.uid();
+  if p_type = 'entrata' then
+    update users set total_balance = total_balance + p_difference where id = auth.uid();
+  else
+    update users set total_balance = total_balance - p_difference where id = auth.uid();
+  end if;
+exception
+  when others then
+    raise exception 'Errore nella modifica della transazione o nell''aggiornamento del totale balance: %', sqlerrm;
+end;
+$function$;
 
- exception
- when others then
- -- In caso di errore, fai rollback
- raise exception 'Errore nella aggiunta del wallet o nell''aggiornamento del totale wallet: %', sqlerrm;
+
+create or replace function public.edit_wallet(p_id bigint, p_name text, p_amount numeric, p_color bigint)
+returns void
+language plpgsql
+as $function$
+declare
+  p_difference numeric;
+begin
+  select amount
+  into p_difference
+  from wallets
+  where id = p_id;
+
+  if not found then
+    raise exception 'Portafoglio % non trovato', p_id;
+  end if;
+
+  p_difference = p_amount - p_difference;
+
+  update wallets
+  set name = p_name,
+      amount = amount + p_difference,
+      color = p_color
+  where id = p_id;
+
+  update users set total_wallet = total_wallet + p_difference where id = auth.uid();
+exception
+  when others then
+    raise exception 'Errore nella aggiunta del wallet o nell''aggiornamento del totale wallet: %', sqlerrm;
 end;
 $function$;
 

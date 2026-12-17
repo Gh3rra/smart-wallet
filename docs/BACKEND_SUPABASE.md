@@ -1,14 +1,14 @@
 # Backend Supabase
 
 Il 17/12/2026 lo schema è stato **verificato sul progetto**, leggendo il catalogo con le query in fondo a questo documento.
-- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database.
+- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql).
 - Le colonne sono descritte qui sotto.
 - **Non sono stati letti:** chiavi primarie ed esterne, vincoli di unicità, la definizione dell'enum `public.type` (dall'uso: `entrata`, `uscita`), i permessi delle funzioni e le impostazioni di Auth.
 
 Altre informazioni di base:
 - Progetto: `vnedtoqwbeifzbwscpxn.supabase.co` (URL in [main.dart](../frontend/mobile/lib/main.dart) e in [supabase-client.js](../frontend/change-password/src/supabase-client.js)).
 - Il client usa solo la **anon key**, quindi ogni accesso ai dati passa dalle policy RLS.
-- Le modifiche al database si fanno su Supabase, non da questo repository. Dopo ogni modifica va aggiornato `estratto_schema.sql`, rilanciando le query.
+- Le modifiche al database si fanno su Supabase, non da questo repository. Ognuna va salvata come file SQL in `supabase/` (per esempio `correzione_b9.sql`); dopo che è stata eseguita, va aggiornato `estratto_schema.sql`.
 
 ## Tabelle
 
@@ -109,7 +109,7 @@ Tutte le RPC intercettano gli errori e li rilanciano con un messaggio in italian
 | `delete_wallet` | `p_id` | Toglie l'importo da `total_wallet`, elimina il portafoglio e scala l'`order_index` dei successivi. Non ci sono transazioni collegate da aggiornare. |
 | `insert_transactions_from_import` | `transactions jsonb[]` con `{title, amount, type, category_id, date, user_id}` | Per ogni elemento: inserisce la transazione e aggiorna `total_balance`. Nessun portafoglio. Il cast a `timestamp` ignora il fuso orario della data. |
 
-Le funzioni `edit_`/`delete_transaction_*` e `edit_`/`delete_wallet` non controllano che la riga esista: con un id inesistente portano i totali a NULL (B9).
+Dal 17/12/2026 ([correzione_b9.sql](../supabase/correzione_b9.sql)), `delete_transaction_and_update_balance` e `delete_wallet` con un id inesistente non fanno nulla, mentre `edit_transaction_and_update_balance` e `edit_wallet` restituiscono un errore. Prima i totali diventavano NULL (B9).
 
 Altre funzioni:
 - **`handle_new_user()`:** trigger della registrazione (sopra).
