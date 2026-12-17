@@ -149,7 +149,7 @@ lib/
     │       ├── date_transaction_widget.dart intestazione del giorno con il totale
     │       ├── date_scroll_transactions_widget.dart barra dei mesi: pill sul mese visibile, tocco per saltare
     │       ├── scrollable_title.dart       SliverAppBar con titolo che si sposta
-    │       ├── search_bar_widget.dart      ⚠️ campo "Cerca" senza logica
+    │       ├── search_bar_widget.dart      campo "Cerca"; il filtro è filterTransactions in transactions_screen.dart
     │       └── credits_screen.dart         ⚰️ vecchia versione Firestore, commentata
     │
     ├── graphs/

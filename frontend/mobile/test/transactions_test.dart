@@ -5,6 +5,7 @@ import 'package:mobile/screens/graphs/components/graphs_data.dart'
     show monthNames;
 import 'package:mobile/screens/transactions/components/date_scroll_transactions_widget.dart';
 import 'package:mobile/screens/transactions/components/date_transaction_widget.dart';
+import 'package:mobile/screens/transactions/components/search_bar_widget.dart';
 import 'package:mobile/screens/transactions/transactions_screen.dart';
 import 'package:mobile/theme/theme_constants.dart';
 
@@ -51,6 +52,47 @@ void main() {
     expect(grouped["17/12/2026"]!["totalAmount"], 70);
     expect(grouped["17/12/2026"]!["transactions"], hasLength(2));
     expect(monthsOf(transactions), [DateTime(2026, 12), DateTime(2026, 11)]);
+  });
+
+  group("ricerca", () {
+    final home = cat(1, "CASA", Type.uscita);
+    final salary = cat(2, "STIPENDIO", Type.entrata);
+    final transactions = [
+      tx(1, 500, day, home).copyWith(title: "Affitto dicembre"),
+      tx(2, 1800, day, salary).copyWith(title: "Stipendio"),
+      tx(3, 40, day, home).copyWith(title: "Bolletta luce"),
+    ];
+    List<int> ids(String query) =>
+        filterTransactions(transactions, query).map((t) => t.id).toList();
+
+    test("vuota o solo spazi: tutte", () {
+      expect(ids(""), [1, 2, 3]);
+      expect(ids("   "), [1, 2, 3]);
+    });
+    test("nel titolo, senza distinguere maiuscole e minuscole", () {
+      expect(ids("AFFITTO"), [1]);
+      expect(ids(" luce "), [3]);
+    });
+    test("nel nome della categoria", () {
+      expect(ids("casa"), [1, 3]);
+      expect(ids("stip"), [2]);
+    });
+    test("nessuna corrispondenza: lista vuota", () {
+      expect(ids("vacanze"), isEmpty);
+    });
+
+    testWidgets("la barra passa il testo scritto", (tester) async {
+      final controller = TextEditingController();
+      final typed = <String>[];
+      await tester.pumpWidget(MaterialApp(
+          theme: darkTheme,
+          home: Scaffold(
+              body: SearchBarWidget(
+                  controller: controller, onChanged: typed.add))));
+      await tester.enterText(find.byType(TextFormField), "casa");
+      expect(typed, ["casa"]);
+      expect(controller.text, "casa");
+    });
   });
 
   group("barra dei mesi (B2)", () {

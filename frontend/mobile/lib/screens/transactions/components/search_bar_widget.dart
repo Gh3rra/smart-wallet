@@ -1,20 +1,22 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-class SearchBarWidget extends StatefulWidget {
-  const SearchBarWidget({super.key});
+/// Campo "Cerca" sopra la lista delle transazioni. Il testo lo tiene chi lo
+/// usa, nel [controller], e il filtro lo fa la schermata.
+class SearchBarWidget extends StatelessWidget {
+  const SearchBarWidget(
+      {super.key, required this.controller, required this.onChanged});
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
 
-  @override
-  State<SearchBarWidget> createState() => _SearchBarWidgetState();
-}
-
-class _SearchBarWidgetState extends State<SearchBarWidget> {
   @override
   Widget build(BuildContext context) {
     return Container(
       height: 35,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: TextFormField(
+        controller: controller,
+        onChanged: onChanged,
+        textInputAction: TextInputAction.search,
         style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         decoration: InputDecoration(
             contentPadding: const EdgeInsets.all(0),

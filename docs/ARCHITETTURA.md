@@ -129,6 +129,7 @@ StreamBuilder(stream: Db().getTransactions(),          // transactions ordinate 
 
 - Gli stream non filtrano per `user_id`: l'isolamento tra utenti dipende **interamente dalle policy RLS** di Supabase.
 - La join tra transazioni e categorie avviene in memoria, a ogni evento. Il codice della join è copiato in 2 punti della home; i grafici e `TransactionsScreen` usano `joinTransactionsWithCategories` di `graphs_data.dart`, che scarta le transazioni con una categoria inesistente.
+- Anche la ricerca di `TransactionsScreen` (Transazioni, Crediti e Debiti) avviene in memoria: dopo la join, `filterTransactions` tiene le transazioni con il testo di "Cerca" nel titolo o nel nome della categoria, e poi si raggruppano per giorno.
 - Ogni `build` crea stream nuovi e ogni `TransactionCard` riceve un proprio `stream.map(...)`: sono tante sottoscrizioni realtime aperte insieme. Fanno eccezione `GraphsScreen`, `CategoryTransactionsScreen` e `TransactionsScreen`, che creano i loro stream una sola volta.
 
 ### Scrittura: RPC che aggiornano i saldi

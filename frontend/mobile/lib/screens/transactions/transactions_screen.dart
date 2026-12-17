@@ -25,6 +25,19 @@ Map<String, Map<String, dynamic>> groupTransactions(
   return grouped;
 }
 
+/// Le transazioni che hanno [query] nel titolo o nel nome della categoria,
+/// senza distinguere maiuscole e minuscole. Con [query] vuota, tutte.
+List<TransactionModel> filterTransactions(
+    List<TransactionModel> transactions, String query) {
+  final text = query.trim().toLowerCase();
+  if (text.isEmpty) return transactions;
+  return transactions
+      .where((t) =>
+          t.title.toLowerCase().contains(text) ||
+          t.category.name.toLowerCase().contains(text))
+      .toList();
+}
+
 /// I mesi delle transazioni, senza ripetizioni e nello stesso ordine.
 List<DateTime> monthsOf(List<TransactionModel> transactions) => {
       for (final t in transactions) DateTime(t.date.year, t.date.month)
@@ -51,6 +64,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   final scrollController = ScrollController();
   final categoriesStream = Db().getCategoriesStream();
 
+  // Il testo della ricerca sta qui e non nella barra: scorrendo molto in
+  // basso la lista può smontare la barra, e il filtro deve restare.
+  final searchController = TextEditingController();
+
   // Chiave del primo giorno di ogni mese nella lista: la barra dei mesi la
   // usa per saltarci. Restano le stesse a ogni aggiornamento dei dati.
   final monthKeys = <DateTime, GlobalKey>{};
@@ -58,6 +75,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   @override
   void dispose() {
     scrollController.dispose();
+    searchController.dispose();
     super.dispose();
   }
 
@@ -73,8 +91,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 !transactionsSnapshot.hasData || !categoriesSnapshot.hasData;
             final transactions = loading
                 ? <TransactionModel>[]
-                : joinTransactionsWithCategories(
-                    transactionsSnapshot.data!, categoriesSnapshot.data!);
+                : filterTransactions(
+                    joinTransactionsWithCategories(
+                        transactionsSnapshot.data!, categoriesSnapshot.data!),
+                    searchController.text);
             final months = monthsOf(transactions);
             for (final month in months) {
               monthKeys.putIfAbsent(month, GlobalKey.new);
@@ -89,13 +109,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       text: widget.title, scrollController: scrollController),
                   SliverList(
                     delegate: SliverChildListDelegate([
-                      const SearchBarWidget(),
+                      SearchBarWidget(
+                        controller: searchController,
+                        onChanged: (_) => setState(() {}),
+                      ),
                       const SizedBox(height: 30),
                       if (loading)
                         const SizedBox()
                       else if (transactions.isEmpty)
-                        const Center(
-                            child: Text("Nessuna transazione presente."))
+                        Center(
+                            child: Text(searchController.text.trim().isEmpty
+                                ? "Nessuna transazione presente."
+                                : "Nessuna transazione trovata."))
                       else
                         TransactionsGenerator(
                           transactionsStream: widget.transactionsStream,
