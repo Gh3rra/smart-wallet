@@ -30,13 +30,14 @@ L'app usa il progetto Supabase vero, quindi l'agente lavora solo su un **account
    cd frontend/mobile && flutter run
    ```
 2. Se l'app sull'emulatore è già collegata al tuo account reale, fai il logout (icona nella barra in alto di Impostazioni). Poi registra un account di prova dall'app, con un'email che controlli: per esempio un alias con il `+` di Gmail. Se Supabase chiede la conferma dell'email, confermala. Infine fai il login.
-3. In Home crea un portafoglio chiamato **PROVA**, con un importo qualsiasi.
-4. Genera i dati e copiali nella cartella Download dell'emulatore:
+3. Il resto lo può fare l'agente: chiedi "fai preparare l'account di prova a collaudo-app". L'agente controlla di essere su un account appena creato (bilancio 0, solo "Contanti" a 0, nessuna transazione), poi crea PROVA, copia i dati ed esegue l'import. Se preferisci farlo a mano, segui i passi 4-6.
+4. In Home crea un portafoglio chiamato **PROVA**, con un importo qualsiasi.
+5. Genera i dati e copiali nella cartella Download dell'emulatore:
    ```bash
    cd frontend/mobile && dart run tool/dati_prova.dart && cd ../..
    python tools/app/ui.py invia tools/app/out/dati_prova.xlsx
    ```
-5. Nell'app apri Impostazioni → Importa/Esporta → "Importa CSV" e scegli `dati_prova.xlsx` dalla cartella Download.
+6. Nell'app apri Impostazioni → Importa/Esporta → "Importa CSV" e scegli `dati_prova.xlsx` dalla cartella Download.
 
 Note sui dati:
 - Le categorie usate sono tutte tra quelle che il database crea a ogni nuovo account (vedi "Registrazione" in [BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). Se una categoria mancasse, l'import userebbe ALTRO.
