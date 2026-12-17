@@ -76,6 +76,12 @@ Decisione del 17/12/2026: **per ora resta così**, si correggerà più avanti. L
 
 La correzione è [supabase/correzione_b9.sql](../supabase/correzione_b9.sql), eseguita su Supabase: ora eliminare una riga che non c'è più non fa nulla, mentre modificarla restituisce un errore. Prima di eseguirla nessun utente aveva totali NULL. È stata provata su PGlite (un Postgres in WebAssembly): le funzioni vecchie riproducevano il bug in tutti e 4 i casi, quelle nuove lasciano i totali invariati e danno gli stessi risultati nei casi normali.
 
+**B10. ✅ Corretto il 17/12/2026: la categoria REGALI aveva l'icona "GIF"** (database, trovato dall'agente di collaudo; succedeva anche nell'app attuale). `handle_new_user()` creava REGALI con il codepoint 984587 (`0xf060b`), che in MaterialIcons è `gif_box_outlined`. Lo stesso numero è in `initial_categories.dart`, che però non è usato. La correzione è [supabase/correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql), eseguita su Supabase:
+- ha passato a `card_giftcard` (57662) le REGALI esistenti che avevano ancora l'icona sbagliata (dopo l'esecuzione non ne resta nessuna);
+- ha aggiornato il trigger, quindi anche i nuovi utenti ricevono il regalo.
+
+È stata provata prima su PGlite: utenti esistenti e nuovi hanno il regalo, il resto del trigger non cambia.
+
 ## Sicurezza
 
 | # | Problema | Dove | Cosa fare |

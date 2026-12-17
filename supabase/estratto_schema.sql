@@ -9,6 +9,9 @@
 -- Il 17/12/2026 delete_/edit_transaction_and_update_balance, edit_wallet e
 -- delete_wallet sono state sostituite con supabase/correzione_b9.sql: qui
 -- c'è il testo di quel file.
+-- Lo stesso giorno handle_new_user è stata sostituita con
+-- supabase/correzione_icona_regali.sql (icona di REGALI, B10): anche qui c'è
+-- il testo di quel file.
 
 -- RLS
 
@@ -231,58 +234,46 @@ end;
 $function$;
 
 
-CREATE OR REPLACE FUNCTION public.handle_new_user()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$begin
-insert into
- public.users (id, email, name, surname)
-values
- (
- new.id,
- new.email,
- coalesce(
- new.raw_user_meta_data ->> 'name',
- new.raw_user_meta_data ->> 'full_name'
- ),
- coalesce(new.raw_user_meta_data ->> 'surname', '')
- );
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  insert into public.users (id, email, name, surname)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'name', new.raw_user_meta_data ->> 'full_name'),
+    coalesce(new.raw_user_meta_data ->> 'surname', '')
+  );
 
-raise log 'I''M INSERTING USER';
+  raise log 'I''M INSERTING USER';
 
-insert into
- public.categories (
- name,
- type,
- icon,
- user_id
- )
-values
- ('ABBONAMENTI', 'uscita', 984763, new.id),
- ('ALTRO', 'uscita', 58500, new.id),
- ('CASA', 'uscita', 58136, new.id),
- ('CREDITO', 'uscita', 58474, new.id),
- ('SALUTE', 'uscita', 985004, new.id),
- ('SPORT', 'uscita', 58866, new.id),
- ('UNIVERSITÀ', 'uscita', 58713, new.id),
- ('USCITE', 'uscita', 58094, new.id),
- ('VEICOLI', 'uscita', 57815, new.id),
- ('VIAGGI', 'uscita', 58007, new.id),
- ('ALTRO', 'entrata', 58500, new.id),
- ('DEBITO', 'entrata', 58474, new.id),
- ('REGALI', 'entrata', 984587, new.id),
- ('STIPENDIO', 'entrata', 58638, new.id);
+  insert into public.categories (name, type, icon, user_id)
+  values
+    ('ABBONAMENTI', 'uscita', 984763, new.id),
+    ('ALTRO', 'uscita', 58500, new.id),
+    ('CASA', 'uscita', 58136, new.id),
+    ('CREDITO', 'uscita', 58474, new.id),
+    ('SALUTE', 'uscita', 985004, new.id),
+    ('SPORT', 'uscita', 58866, new.id),
+    ('UNIVERSITÀ', 'uscita', 58713, new.id),
+    ('USCITE', 'uscita', 58094, new.id),
+    ('VEICOLI', 'uscita', 57815, new.id),
+    ('VIAGGI', 'uscita', 58007, new.id),
+    ('ALTRO', 'entrata', 58500, new.id),
+    ('DEBITO', 'entrata', 58474, new.id),
+    ('REGALI', 'entrata', 57662, new.id),
+    ('STIPENDIO', 'entrata', 58638, new.id);
 
-insert into
- public.wallets (name, amount, color, order_index, user_id)
-values
- ('Contanti', 0, 4281099493, 0, new.id);
+  insert into public.wallets (name, amount, color, order_index, user_id)
+  values ('Contanti', 0, 4281099493, 0, new.id);
 
-return new;
-
-end;$function$;
+  return new;
+end;
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.increment_wallet_order()

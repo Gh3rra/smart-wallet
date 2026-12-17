@@ -16,7 +16,7 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 - [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md): livelli, flussi, form a step, tema
 - [docs/STRUTTURA.md](docs/STRUTTURA.md): mappa dei file
 - [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md): schema, RLS e RPC verificati sul progetto, con le query per rileggerli
-- [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, bug B1–B9, sicurezza S1–S6
+- [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, bug B1–B10, sicurezza S1–S6
 - [docs/ANALISI_APK.md](docs/ANALISI_APK.md): metodo e risultati del confronto con l'APK attuale
 - [docs/SPEC_GRAFICI.md](docs/SPEC_GRAFICI.md): specifica della pagina Grafici e del dettaglio categoria dell'app attuale (dagli screenshot), con i bug G1–G3 da non replicare
 - [docs/COLLAUDO.md](docs/COLLAUDO.md): prove dell'app avviata con il subagente `collaudo-app`, sull'emulatore e con l'account di prova

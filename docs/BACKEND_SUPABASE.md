@@ -1,7 +1,7 @@
 # Backend Supabase
 
 Il 17/12/2026 lo schema è stato **verificato sul progetto**, leggendo il catalogo con le query in fondo a questo documento.
-- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql).
+- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql), e `handle_new_user`, che ha quello di [correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql).
 - Le colonne sono descritte qui sotto.
 - **Non sono stati letti:** chiavi primarie ed esterne, vincoli di unicità, la definizione dell'enum `public.type` (dall'uso: `entrata`, `uscita`), i permessi delle funzioni e le impostazioni di Auth.
 
@@ -75,6 +75,8 @@ Alla creazione di un utente in `auth.users`, il trigger `on_auth_user_created` e
 - il portafoglio "Contanti", con importo 0.
 
 Quindi **DEBITO è un'entrata** (soldi ricevuti in prestito) e **CREDITO un'uscita** (soldi prestati). [initial_categories.dart](../frontend/mobile/lib/common/utils/initial_categories.dart) è superato, perché mette DEBITO tra le uscite, e non è usato: `db.dart` lo importa e basta.
+
+REGALI riceve l'icona `card_giftcard` (57662) dal 17/12/2026 ([correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql)). Prima riceveva 984587, che in MaterialIcons è l'icona "GIF" (B10).
 
 ## RLS e policy
 
