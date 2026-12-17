@@ -55,6 +55,17 @@ flutter build apk --release
 - Importi formattati con `formatDoubleToString` (locale `it_IT`); date mostrate come `dd/MM/yyyy`.
 - Gli stream non filtrano per utente: l'isolamento dipende dalle RLS.
 
+## Codice semplice
+
+Il codice deve essere **semplice e con poca complessità**: chi apre un file per la prima volta deve capirlo e modificarlo senza fatica. Tra due soluzioni che funzionano, scegliere quella con meno righe e meno concetti.
+
+- Scrivere la soluzione più diretta: niente astrazioni, classi base, generics o pattern pensati "per il futuro". Si generalizza solo quando lo stesso codice serve davvero in un secondo punto.
+- Funzioni e widget brevi, con un solo compito. Poca nidificazione: meglio un `return` anticipato che una serie di `if` annidati. Quando un `build` diventa lungo, estrarre widget privati con un nome chiaro.
+- Tenere i calcoli fuori dai widget, in funzioni pure e testabili (esempio: `graphs_data.dart`).
+- Prima di scrivere qualcosa di nuovo, cercare cosa esiste già (`TransactionCard`, `CategoryIcon`, `formatDoubleToString`, …). Non aggiungere dipendenze al `pubspec.yaml` senza un motivo concreto.
+- Niente codice speculativo: niente parametri, opzioni o rami che nessuno usa. Il codice che non serve più si elimina, non si commenta.
+- I commenti spiegano il perché, non il cosa.
+
 ## Convenzioni UI
 
 - Testi in italiano scritti direttamente nel codice (non c'è un sistema di localizzazione attivo).

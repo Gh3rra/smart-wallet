@@ -63,4 +63,4 @@ npm start
 - [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, cosa no, bug noti, problemi di sicurezza
 - [docs/ANALISI_APK.md](docs/ANALISI_APK.md): cosa ha in più l'app attuale rispetto a questo snapshot, e come è stato verificato
 - [docs/SPEC_GRAFICI.md](docs/SPEC_GRAFICI.md): specifica dei nuovi grafici (spese/entrate, mese/anno, dettaglio categoria)
-- [CLAUDE.md](CLAUDE.md): istruzioni per lavorare sul repository con Claude Code
+- [CLAUDE.md](CLAUDE.md): istruzioni per lavorare sul repository con Claude Code, compresa la regola sul codice: **semplice e con poca complessità** (sezione "Codice semplice")
