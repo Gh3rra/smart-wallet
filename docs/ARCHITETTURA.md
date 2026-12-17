@@ -92,7 +92,8 @@ AuthGate
     │     ├── RecentTransactionsScreen ── TransactionsScreen
     │     └── RecentCreditsAndDebtsScreen ── CreditTransactionsScreen
     │           (TransactionCard ── TransactionDetailScreen ── TransactionEditWidget)
-    ├── [1] GraphsScreen ── DateGraphs
+    ├── [1] GraphsScreen ── GraphsView ── CategoryTransactionsScreen
+    │     (TransactionCard ── TransactionDetailScreen)
     └── [2] SettingsScreen (icona logout nell'app bar → signOut)
           ├── GeneralSettingsScreen (tema scuro, titoli maiuscolo)
           ├── CategorySettingsScreen ── IncomeCategoryScreen / ExpenseCategoryScreen ── Add*CategoryWidget
@@ -117,8 +118,8 @@ StreamBuilder(stream: Db().getTransactions(),          // transactions ordinate 
 ```
 
 - Gli stream non filtrano per `user_id`: l'isolamento tra utenti dipende **interamente dalle policy RLS** di Supabase.
-- La join tra transazioni e categorie avviene in memoria, a ogni evento. Il codice della join è copiato in 5 punti (home ×2, transazioni, crediti, grafici).
-- Ogni `build` crea stream nuovi e ogni `TransactionCard` riceve un proprio `stream.map(...)`: sono tante sottoscrizioni realtime aperte insieme.
+- La join tra transazioni e categorie avviene in memoria, a ogni evento. Il codice della join è copiato in 4 punti (home ×2, transazioni, crediti); i grafici usano `joinTransactionsWithCategories` di `graphs_data.dart`, che scarta le transazioni con una categoria inesistente.
+- Ogni `build` crea stream nuovi e ogni `TransactionCard` riceve un proprio `stream.map(...)`: sono tante sottoscrizioni realtime aperte insieme. Fanno eccezione `GraphsScreen` e `CategoryTransactionsScreen`, che creano i loro stream una sola volta.
 
 ### Scrittura: RPC che aggiornano i saldi
 

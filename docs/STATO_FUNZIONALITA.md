@@ -4,6 +4,8 @@ Fotografia del codice al commit `445c38e` (ottobre 2026; il codice applicativo r
 
 Per il confronto con l'app attuale (cosa ha in più l'APK) vedi [ANALISI_APK.md](ANALISI_APK.md).
 
+**Aggiornamento (branch `feat/grafici`, dicembre 2026):** i grafici sono stati riscritti seguendo [SPEC_GRAFICI.md](SPEC_GRAFICI.md). Le righe dei Grafici, B3 e B5 descrivono ora il nuovo codice; tutto il resto è ancora la fotografia di `445c38e`. `flutter analyze` è invariato e i 23 test dei grafici passano. Anche il nuovo codice non è stato provato su un dispositivo.
+
 Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funziona o è finto · ⚰️ codice morto
 
 ## Inventario delle funzionalità
@@ -24,9 +26,8 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Transazioni | Barra dei mesi per saltare nella lista | ❌ | Vedi B2 (è il "AGGIUSTARE DATE SCROLL" nel TODO) |
 | Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
 | Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; il modello non legge `wallet_id` |
-| Grafici | Andamento mensile di uscite ed entrate (ultimi 6 mesi) | 🟡 | Etichette bianche fisse, invisibili con il tema chiaro (B5) |
-| Grafici | Vista **annuale** | ❌ | Non esiste in questo snapshot. Nell'app attuale sì: vedi [SPEC_GRAFICI.md](SPEC_GRAFICI.md) |
-| Grafici | Per categoria | ⚰️ | `category_graphs.dart` è una copia di `date_graphs.dart` mai usata |
+| Grafici | Spese/Entrate per mese (gruppi di 7 giorni) e per anno (12 mesi), swipe tra i periodi, tap su una barra per filtrare | ✅ | Riscritti secondo [SPEC_GRAFICI.md](SPEC_GRAFICI.md); coperti da test di logica e widget, non provati su un dispositivo |
+| Grafici | Importi per categoria e dettaglio della categoria ordinabile per data o importo | ✅ | Senza i bug G1–G3 dell'app attuale |
 | Categorie | Lista entrate e uscite, aggiunta con icona | ✅ | |
 | Categorie | Eliminazione | 🟡 | Bloccata se ci sono transazioni; la protezione di quelle di sistema usa nomi sbagliati (B4) |
 | Impostazioni | Tema scuro | ✅ | Salvato su Supabase e in SharedPreferences |
@@ -48,7 +49,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 - [date_scroll_transactions_widget.dart:27](../frontend/mobile/lib/screens/transactions/components/date_scroll_transactions_widget.dart#L27) registra il listener dello scroll solo se `months.length > 1` **in `initState`**, quando la lista è ancora vuota perché i dati arrivano dopo dallo stream. Il listener quindi non viene mai registrato.
 - [transactions_generator.dart:70](../frontend/mobile/lib/screens/transactions/components/transactions_generator.dart#L70) usa `key: widget.setKey(i)`, ma `setKey` restituisce `void`: la `GlobalKey` finisce nella lista senza essere mai assegnata a un widget, e `keys[index].currentContext!` lancerebbe un'eccezione. In più `keys` cresce a ogni rebuild.
 
-**B3. I grafici non si aggiornano mentre la tab resta aperta.** [date_graphs.dart](../frontend/mobile/lib/screens/graphs/components/date_graphs.dart) calcola i dati solo in `initState` e non implementa `didUpdateWidget`.
+**B3. ✅ Risolto in `feat/grafici`: i grafici non si aggiornavano mentre la tab restava aperta.** Il vecchio `date_graphs.dart` calcolava i dati solo in `initState` e non implementava `didUpdateWidget`. I nuovi grafici ricalcolano tutto a ogni evento dello stream.
 
 **B4. Nomi delle categorie speciali incoerenti.**
 - Seed e stream dei crediti: `CREDITO` / `DEBITO` (singolare): [initial_categories.dart:5-6](../frontend/mobile/lib/common/utils/initial_categories.dart#L5-L6), [db.dart:142](../frontend/mobile/lib/common/services/db.dart#L142)
@@ -56,7 +57,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 
 Risultato: CREDITO e DEBITO si possono eliminare (se non hanno transazioni) e a quel punto la sezione dei crediti si svuota. Nell'app attuale i plurali non ci sono più: il controllo è stato corretto o tolto (vedi [ANALISI_APK.md](ANALISI_APK.md)).
 
-**B5. Grafici illeggibili con il tema chiaro.** Etichette e pallini del carosello usano `Colors.white` e `Colors.grey` fissi.
+**B5. ✅ Risolto in `feat/grafici`: grafici illeggibili con il tema chiaro.** Il vecchio `date_graphs.dart` usava `Colors.white` e `Colors.grey` fissi. I nuovi grafici prendono tutti i colori dal tema.
 
 **B6. Colore casuale dei portafogli.** `Random().nextInt(walletColors.length - 1)` non sceglie mai l'ultimo colore; usa anche `Color.value`, deprecato.
 
@@ -75,14 +76,14 @@ Risultato: CREDITO e DEBITO si possono eliminare (se non hanno transazioni) e a 
 
 ## Debito tecnico
 
-- **Codice duplicato**: la join transazioni-categorie è copiata 5 volte; `TransactionsScreen` e `CreditTransactionsScreen` sono quasi identiche, così come `DateGraphs` e `CategoryGraphs` e i due dialog di aggiunta categoria (uno nel file `add_expense_category_widget copy.dart`).
+- **Codice duplicato**: la join transazioni-categorie è copiata 4 volte (i grafici usano invece `joinTransactionsWithCategories`); `TransactionsScreen` e `CreditTransactionsScreen` sono quasi identiche, così come i due dialog di aggiunta categoria (uno nel file `add_expense_category_widget copy.dart`).
 - **Stream creati nel `build`**: ogni rebuild apre nuove sottoscrizioni realtime, e ogni `TransactionCard` ne ha una propria.
 - **`Db` fa tutto** e mostra perfino un `AlertDialog` (`deleteCategory` riceve un `BuildContext`).
 - **Errori ignorati**: molti `catch (e) { print(e); }`, ~30 `print` di debug ("SALVE E BENVENTUO…", "MO TI FACCIO LO SHOW").
 - **`enum Type`** in `utils.dart` nasconde `dart:core.Type`.
 - **Dipendenze inutili** in `pubspec.yaml`: `firebase_*`, `cloud_firestore`, `sqflite`, `localization`, `flutter_email_sender`, `mailer`, `flutter_local_notifications`, `material` (non usate o usate solo da codice morto).
 - **Firebase residuo**: `google-services.json` con un package diverso, `firebase.json` che punta a un file inesistente, 11 file con import di Firestore.
-- **Nessun test reale**: `test/widget_test.dart` è il template del contatore e fallirebbe.
+- **Test solo sui grafici**: `test/graphs_data_test.dart` e `test/graphs_view_test.dart`. `test/widget_test.dart` è il template del contatore e fallirebbe.
 - **Artefatti nel commit**: `android/build/reports/problems/problems-report.html`.
 - **Testi**: tutti in italiano direttamente nel codice, nonostante `supportedLocales: [en, it]`.
 
@@ -91,6 +92,6 @@ Risultato: CREDITO e DEBITO si possono eliminare (se non hanno transazioni) e a 
 ```
 - TRANSACTION SCREEN (AGGIUSTARE DATE SCROLL, )   → bug B2
 - CREDIT SCREEN (AGGIUSTARE DATE SCROLL,)         → bug B2
-- GRAFICI                                         → solo andamento a 6 mesi; manca la vista annuale
+- GRAFICI                                         → riscritti in feat/grafici (mese, anno, categorie)
 - AGGIUNGI COLORI WALLET                          → solo 5 colori predefiniti
 ```

@@ -23,7 +23,7 @@ Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Lo schema S
 - Elenco transazioni raggruppato per giorno, dettaglio, modifica ed eliminazione
 - Portafogli: creazione (nome, importo, colore), modifica, eliminazione
 - Categorie di entrata e di uscita: creazione con icona, eliminazione
-- Grafici: andamento di uscite ed entrate negli **ultimi 6 mesi** (grafico a linee). Non c'è una vista annuale né per categoria.
+- Grafici (branch `feat/grafici`): spese o entrate per mese (gruppi di 7 giorni) e per anno, swipe tra i periodi, tap su una barra per filtrare, importi per categoria e dettaglio della categoria ordinabile per data o importo
 - Impostazioni: tema scuro, titoli in maiuscolo, import da Excel (.xlsx)
 
 ## Stack
@@ -31,7 +31,7 @@ Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Lo schema S
 - Flutter, SDK Dart `^3.5.4` (verificato con Flutter 3.47.6 / Dart 3.13.5)
 - `supabase_flutter` per auth, dati e realtime
 - `provider` per il tema
-- `fl_chart` e `carousel_slider` per i grafici
+- `fl_chart` e `carousel_slider`: non più usati dai nuovi grafici, che sono disegnati a mano
 - `excel`, `file_picker`, `open_file` per l'import
 - `google_sign_in` per l'accesso con Google
 - Le dipendenze Firebase (`firebase_core`, `firebase_auth`, `cloud_firestore`) e `sqflite` sono **residui** di versioni precedenti: vedi [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).

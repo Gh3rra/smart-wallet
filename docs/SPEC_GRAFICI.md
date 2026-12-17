@@ -134,35 +134,39 @@ Confermato dall'utente (17/12/2026):
 - ✅ Un secondo tap sulla barra selezionata la deseleziona
 - ✅ Con una barra selezionata, il dettaglio della categoria mostra solo quel periodo
 
-Ancora aperte (per ora vale la proposta tra parentesi):
+Ancora aperte. L'implementazione segue la proposta tra parentesi, da confermare provando l'app:
 1. Fin dove arriva lo swipe? (dalla prima transazione al periodo corrente)
 2. Cambiando Spese/Entrate o `1 m`/`1 a`, oppure con uno swipe, la selezione si azzera? (sì)
 3. Passando da `1 a` a `1 m` si apre il mese corrente o un mese dell'anno visualizzato? (il mese corrente)
 4. Nel dettaglio, il tap su una transazione apre `TransactionDetailScreen`? (sì, come nel resto dell'app)
 5. Come appare tutto con il tema chiaro? (stessi ruoli del tema, come in ARCHITETTURA.md)
 
-## 6. Note per l'implementazione
+## 6. Implementazione (branch `feat/grafici`)
 
-Struttura dei file, ripresa dall'APK:
+Struttura dei file. I nomi `graphs_screen`, `category_transactions_screen`, `graphs_carousel`, `graphs`, `category_amount_card` e `categories_amount_list` sono gli stessi dell'APK. I modelli dei gruppi (`amount_model`, `week_/month_/year_amount_model`, `category_amount_model`) sono invece riuniti in un solo file di logica pura:
 
 ```
 lib/screens/graphs/
-├── graphs_screen.dart                 pagina + stato (tipo, periodo, gruppo selezionato)
+├── graphs_screen.dart                 GraphsScreen (stream Supabase) + GraphsView (stato: tipo, periodo, pagina, barra selezionata)
 ├── category_transactions_screen.dart  dettaglio della categoria (sezione 2)
 └── components/
-    ├── graphs_carousel.dart                   carosello (PageView) per lo swipe tra mesi o anni
-    ├── graphs.dart                            grafico a barre di una pagina (fl_chart BarChart)
-    ├── amount_model.dart                      base: etichetta + importo di un gruppo
-    ├── week_amount_model.dart                 gruppi di 7 giorni del mese
-    ├── month_amount_model.dart                un mese: pagina di `1 m` e/o barra di `1 a`
-    ├── year_amount_model.dart                 un anno: pagina del carosello di `1 a`
-    ├── category_amount_model.dart             categoria + somma + conteggio + percentuale
-    ├── category_amount_card.dart              card della categoria
-    └── categories_amount_list.dart            lista ordinata delle card
+    ├── graphs_data.dart               logica pura, senza widget: gruppi, totali, categorie, ordinamenti, formati
+    ├── graphs_carousel.dart           PageView invertito: pagina 0 = periodo corrente, swipe a destra = periodo precedente
+    ├── graphs.dart                    grafico a barre disegnato a mano (senza fl_chart), asse Y a destra, linee tratteggiate
+    ├── category_amount_card.dart      card della categoria
+    └── categories_amount_list.dart    lista delle card, o il messaggio "Nessuna transazione in questo periodo."
 ```
 
-- **Dati:** riusare lo schema esistente: stream `Db().getTransactions()` + `Db().getCategoriesStream()` → `TransactionModel`. Tutto il calcolo avviene nel client, senza nuove RPC.
-- **Calcolo separato dalla UI:** una funzione pura, per esempio `aggregate(transactions, type, period, now, selectedBucket)`, che restituisce i gruppi, il totale e le categorie ordinate. Così si può testare con unit test, anche su febbraio e sugli anni bisestili.
-- **Evitare i bug del vecchio codice:** ricalcolare quando cambiano i dati (B3: niente calcolo solo in `initState`) e prendere i colori dal tema (B5: niente `Colors.white`).
-- **Formati:** `initializeDateFormatting('it_IT')`; i mesi con `DateFormat('MMMM yyyy', 'it_IT')` più l'iniziale maiuscola; importi interi con `NumberFormat('#,###', 'it_IT')`, importi con decimali con `formatDoubleToString`.
-- Colori nel tema scuro, per riferimento: sfondo `#000000`, card `#2A2A2A`, pill selezionata `#1A2330`, barre non selezionate `#373639`, testo secondario `#909092`, rosso `#FF6161`, blu `#6197FF`.
+Come funziona:
+- **Dati:** `GraphsScreen` apre una sola volta `Db().getTransactions()` e `Db().getCategoriesStream()`, fa la join con `joinTransactionsWithCategories` (che scarta le transazioni con una categoria inesistente) e passa la lista a `GraphsView`. Tutti i calcoli avvengono nel client, senza nuove RPC. A ogni nuovo evento dello stream la pagina si ricalcola, quindi B3 non si ripresenta.
+- **Gruppi:** `buildPage(transactions, type, period, now, periodsAgo)` restituisce una `GraphPage` con i gruppi `[start, end)` e le etichette (`label`, `headerLabel`, `detailLabel`). Le date vengono confrontate per giorno (`dateOnly`), quindi una data salvata a mezzanotte UTC resta nel giorno scritto.
+- **Pagine dello swipe:** `periodsCount` conta i periodi dalla transazione più vecchia, di qualsiasi tipo, al periodo corrente (minimo 1).
+- **Categorie:** `categoryAmounts(transactions, type, from, to)` raggruppa per `category.id`, quindi senza duplicati (G1), e ordina per importo decrescente; a parità di importo, per nome.
+- **Dettaglio:** riceve `from`/`to` e l'etichetta del periodo: l'intera pagina, oppure il solo gruppo selezionato. Apre i propri stream e mostra le transazioni con il `TransactionCard` esistente, quindi il tap apre `TransactionDetailScreen`.
+- **Formati:** i nomi dei mesi sono in una costante (`monthNames`), quindi non serve `initializeDateFormatting`; importi interi con `NumberFormat('#,##0', 'it_IT')`, importi con decimali con `formatDoubleToString`.
+- **Colori:** solo dal tema (B5). Barre colorate con `onPrimary`/`onSecondary` e, quando sono grigie, con `tertiary`; pill selezionata `surfaceContainer`; card `secondary`; testo secondario `onTertiary`.
+- **Modello:** `TransactionModel.fromMap` converte `amount` con `(num).toDouble()`, perché Supabase restituisce un `int` per gli importi interi (per esempio 352).
+- **Test:** `test/graphs_data_test.dart` (logica: febbraio, anni bisestili, passaggio d'anno, percentuali, formati, join) e `test/graphs_view_test.dart` (widget: tap e secondo tap, barra vuota, Entrate, `1 a`, swipe, periodo passato al dettaglio).
+- `fl_chart` e `carousel_slider` non sono più usati dai grafici, ma restano nel `pubspec.yaml`.
+
+Colori del tema scuro, per riferimento: sfondo `#000000`, card `#2A2A2A`, pill selezionata `#1A2330`, barre non selezionate `#373639`, testo secondario `#909092`, rosso `#FF6161`, blu `#6197FF`.

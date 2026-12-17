@@ -40,7 +40,10 @@ mobile/
 │   ├── app/google-services.json ⚰️ package com.example.smart_wallet (non combacia; il plugin gms non è applicato)
 │   └── build/reports/…         ⚠️ report di build finito per errore nel commit
 ├── ios/ macos/ linux/ windows/ web/   scaffolding standard di Flutter, mai personalizzato
-├── test/widget_test.dart       ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
+├── test/
+│   ├── graphs_data_test.dart   test della logica dei grafici (gruppi, totali, categorie, formati)
+│   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe)
+│   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
 ```
 
@@ -129,11 +132,14 @@ lib/
     │       └── credits_screen.dart         ⚰️ vecchia versione Firestore, commentata
     │
     ├── graphs/
-    │   ├── graphs_screen.dart              stream di transazioni + categorie → DateGraphs
+    │   ├── graphs_screen.dart              GraphsScreen (stream + join) → GraphsView (tipo, periodo, pagina, barra selezionata)
+    │   ├── category_transactions_screen.dart  dettaglio di una categoria nel periodo, per data o per importo
     │   └── components/
-    │       ├── date_graphs.dart            carosello con 2 grafici a linee: USCITE e ENTRATE degli ultimi 6 mesi
-    │       ├── category_graphs.dart        ⚰️ copia identica di date_graphs, mai usata
-    │       └── month_amount_mondel.dart    modello (mese, importo, etichetta) per i grafici
+    │       ├── graphs_data.dart            logica pura: gruppi del mese e dell'anno, totali, categorie, ordinamenti, formati
+    │       ├── graphs.dart                 grafico a barre (asse Y a destra, linee tratteggiate, tap sulle barre)
+    │       ├── graphs_carousel.dart        PageView per lo swipe tra mesi o anni
+    │       ├── category_amount_card.dart   card di una categoria (importo, transazioni, percentuale)
+    │       └── categories_amount_list.dart lista delle card
     │
     └── settings/
         ├── settings_screen.dart            menu: Generali, Categorie, Importa/Esporta; logout con l'icona nell'app bar (voce Account commentata)

@@ -73,7 +73,8 @@ class TransactionModel {
     return TransactionModel(
       id: map['id'] ?? "",
       title: map['title'] ?? "",
-      amount: map['amount'],
+      // JSON può restituire un int per gli importi interi (es. 352)
+      amount: (map['amount'] as num).toDouble(),
       date: DateTime.parse(map['date']),
       categoryId: map['category_id'],
       category: CategoryModel.fromMap(map["category"]),

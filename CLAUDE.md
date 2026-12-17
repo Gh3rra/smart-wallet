@@ -10,6 +10,8 @@ Smart Wallet: app Flutter (Android) per gestire a mano entrate e uscite, con por
 
 Fatti verificati sull'APK ([docs/ANALISI_APK.md](docs/ANALISI_APK.md)): è Flutter, stesso package, **stesso progetto Supabase e stesse 8 RPC**. Le differenze stanno soprattutto nei grafici (aggregazioni per settimana, mese e anno, importi per categoria, schermata delle transazioni di una categoria ordinabile per data o importo), in `color_list.dart` e nel dialog delle categorie unificato.
 
+I grafici sono stati reimplementati da qui seguendo `docs/SPEC_GRAFICI.md` (branch `feat/grafici`, logica in `lib/screens/graphs/components/graphs_data.dart`). Questo vale solo per i grafici: per il resto la decisione resta aperta.
+
 Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 - [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md): livelli, flussi, form a step, tema
 - [docs/STRUTTURA.md](docs/STRUTTURA.md): mappa dei file
@@ -24,13 +26,14 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 cd frontend/mobile
 flutter pub get
 flutter analyze            # riferimento attuale: 0 errori, 3 warning, 24 info
+flutter test test/graphs_data_test.dart test/graphs_view_test.dart   # test dei grafici
 flutter run                # dispositivo o emulatore Android
 flutter build apk --release
 ```
 
 - Su Windows i plugin richiedono la Modalità sviluppatore (symlink).
 - `analysis_options.yaml` ignora `unused_import`: gli import morti non vengono segnalati.
-- `test/widget_test.dart` è il template del contatore e non c'entra con l'app: non considerarlo una suite di test.
+- `test/widget_test.dart` è il template del contatore e non c'entra con l'app: non considerarlo una suite di test, e non lanciare `flutter test` senza argomenti.
 - Web app di reset password: `cd frontend/change-password && npm install && npm start`.
 - Analisi dell'APK (solo Python 3, nessuna estrazione né esecuzione): `python -I tools/apk/compare_texts.py docs/smart-wallet.apk frontend/mobile/lib`. Gli output vanno in `tools/apk/out/` (ignorata). Prima di trarre conclusioni, leggere in `docs/ANALISI_APK.md` la sezione sui falsi positivi (tree shaking, stringhe unificate, traduzioni di Flutter).
 
@@ -60,7 +63,7 @@ flutter build apk --release
 
 ## Codice morto da non riattivare senza motivo
 
-`lib/prova.dart`, `lib/provider/user_provider.dart`, `lib/screens/settings/account/**` (voce di menu commentata, schermate non raggiungibili), `lib/common/services/*_local_storage.dart`, `local_storage_service.dart`, `lib/screens/transactions/components/credits_screen.dart`, `lib/screens/graphs/components/category_graphs.dart`, `lib/screens/settings/import_export/components/start_import.dart`, tutto ciò che usa Firebase/Firestore (Firebase non viene inizializzato).
+`lib/prova.dart`, `lib/provider/user_provider.dart`, `lib/screens/settings/account/**` (voce di menu commentata, schermate non raggiungibili), `lib/common/services/*_local_storage.dart`, `local_storage_service.dart`, `lib/screens/transactions/components/credits_screen.dart`, `lib/screens/settings/import_export/components/start_import.dart`, tutto ciò che usa Firebase/Firestore (Firebase non viene inizializzato).
 
 ## Sicurezza
 
