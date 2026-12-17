@@ -19,6 +19,7 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 - [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, bug B1–B7, sicurezza S1–S6
 - [docs/ANALISI_APK.md](docs/ANALISI_APK.md): metodo e risultati del confronto con l'APK attuale
 - [docs/SPEC_GRAFICI.md](docs/SPEC_GRAFICI.md): specifica della pagina Grafici e del dettaglio categoria dell'app attuale (dagli screenshot), con i bug G1–G3 da non replicare
+- [docs/COLLAUDO.md](docs/COLLAUDO.md): prove dell'app avviata con il subagente `collaudo-app`, sull'emulatore e con l'account di prova
 
 ## Comandi
 
@@ -34,6 +35,7 @@ flutter build apk --release
 - Su Windows i plugin richiedono la Modalità sviluppatore (symlink).
 - `analysis_options.yaml` ignora `unused_import`: gli import morti non vengono segnalati.
 - `test/widget_test.dart` è il template del contatore e non c'entra con l'app: non considerarlo una suite di test, e non lanciare `flutter test` senza argomenti.
+- Prove dell'app avviata: subagente `collaudo-app` ([.claude/agents/collaudo-app.md](.claude/agents/collaudo-app.md)) con `tools/app/ui.py`. Agisce solo sull'emulatore e solo con l'account di prova (portafoglio PROVA in Home), **mai con l'account reale**. Dati di prova: `dart run tool/dati_prova.dart` da `frontend/mobile`.
 - Web app di reset password: `cd frontend/change-password && npm install && npm start`.
 - Analisi dell'APK (solo Python 3, nessuna estrazione né esecuzione): `python -I tools/apk/compare_texts.py docs/smart-wallet.apk frontend/mobile/lib`. Gli output vanno in `tools/apk/out/` (ignorata). Prima di trarre conclusioni, leggere in `docs/ANALISI_APK.md` la sezione sui falsi positivi (tree shaking, stringhe unificate, traduzioni di Flutter).
 

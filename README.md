@@ -12,6 +12,7 @@ App mobile (Flutter, pensata per Android) per gestire le finanze personali a man
 | [frontend/change-password/](frontend/change-password/) | Mini web app React (Create React App) per reimpostare la password dal link ricevuto via email |
 | [docs/](docs/) | Documentazione: architettura, struttura, backend, stato delle funzionalità, analisi dell'APK |
 | [tools/apk/](tools/apk/) | Script Python per confrontare l'APK dell'app attuale con questo codice |
+| [tools/app/](tools/app/), [.claude/agents/](.claude/agents/) | Prove dell'app avviata sull'emulatore con un subagente di Claude Code ([docs/COLLAUDO.md](docs/COLLAUDO.md)) |
 
 Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Lo schema SQL e le funzioni **non sono in questo repository**: vivono solo nel progetto Supabase. Quello che si ricava dal codice è in [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md).
 
@@ -63,4 +64,5 @@ npm start
 - [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, cosa no, bug noti, problemi di sicurezza
 - [docs/ANALISI_APK.md](docs/ANALISI_APK.md): cosa ha in più l'app attuale rispetto a questo snapshot, e come è stato verificato
 - [docs/SPEC_GRAFICI.md](docs/SPEC_GRAFICI.md): specifica dei nuovi grafici (spese/entrate, mese/anno, dettaglio categoria)
+- [docs/COLLAUDO.md](docs/COLLAUDO.md): prove dell'app avviata con l'agente collaudo-app, account e dati di prova
 - [CLAUDE.md](CLAUDE.md): istruzioni per lavorare sul repository con Claude Code, compresa la regola sul codice: **semplice e con poca complessità** (sezione "Codice semplice")

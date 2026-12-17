@@ -8,13 +8,15 @@ Legenda: ⚰️ = codice morto (commentato per intero o mai usato) · ⚠️ = f
 smart-wallet/
 ├── README.md
 ├── CLAUDE.md
-├── .gitignore                  esclude *.apk, *.aab e tools/apk/out/
+├── .gitignore                  esclude *.apk, *.aab, tools/apk/out/ e tools/app/out/
+├── .claude/agents/collaudo-app.md   subagente di Claude Code che prova l'app sull'emulatore (vedi COLLAUDO.md)
 ├── docs/                       documentazione (questa cartella)
 │   └── smart-wallet.apk        APK dell'app attuale (ignorato da git), analizzato in ANALISI_APK.md
 ├── tools/apk/                  script Python per analizzare l'APK (vedi ANALISI_APK.md)
 │   ├── apk_strings.py          stringhe e file sorgente presenti in libapp.so
 │   ├── compare_texts.py        confronto file e testi APK ↔ repository
 │   └── apk_context.py          ricerca di parole con il contesto
+├── tools/app/ui.py             comandi adb per pilotare l'app sull'emulatore (vedi COLLAUDO.md)
 ├── .vscode/settings.json       solo l'impostazione Java "interactive"
 └── frontend/
     ├── mobile/                 app Flutter
@@ -40,6 +42,7 @@ mobile/
 │   ├── app/google-services.json ⚰️ package com.example.smart_wallet (non combacia; il plugin gms non è applicato)
 │   └── build/reports/…         ⚠️ report di build finito per errore nel commit
 ├── ios/ macos/ linux/ windows/ web/   scaffolding standard di Flutter, mai personalizzato
+├── tool/dati_prova.dart        genera l'Excel con le transazioni inventate per l'account di prova
 ├── test/
 │   ├── graphs_data_test.dart   test della logica dei grafici (gruppi, totali, categorie, formati)
 │   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe)

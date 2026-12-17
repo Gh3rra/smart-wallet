@@ -5,3 +5,6 @@
 
 # Output degli script di analisi dell'APK (tools/apk/)
 tools/apk/out/
+
+# Screenshot, log e dati generati per le prove dell'app (tools/app/)
+tools/app/out/
