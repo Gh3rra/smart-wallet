@@ -1,14 +1,31 @@
-import 'dart:io';
-
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile/common/services/db.dart';
-import 'package:open_file/open_file.dart';
+import 'package:mobile/common/widgets/custom_snack_bar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum ImportState { start, loading, complete, error }
+
+/// Fa scegliere all'utente dove salvare una copia dell'asset (finestra
+/// "Salva con nome" di Android). Con lo scoped storage, da Android 10, l'app
+/// non può scrivere da sola in /storage/emulated/0/Download (B7).
+Future<void> saveAsset(
+    BuildContext context, String asset, String fileName) async {
+  String? path;
+  try {
+    final data = await rootBundle.load(asset);
+    path = await FilePicker.saveFile(
+        fileName: fileName, bytes: data.buffer.asUint8List());
+  } catch (e) {
+    if (context.mounted) showCustomSnackBar(context, "File non salvato");
+    return;
+  }
+  if (path != null && context.mounted) {
+    showCustomSnackBar(context, "Salvato sul dispositivo");
+  }
+}
 
 class LoadingImportWidget extends StatefulWidget {
   const LoadingImportWidget({super.key, required this.context});
@@ -32,7 +49,7 @@ class _LoadingImportWidgetState extends State<LoadingImportWidget> {
 
   pickExcel() async {
     // PICK FILE XLSX
-    FilePickerResult? res = await FilePicker.platform.pickFiles(
+    FilePickerResult? res = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ["xlsx"],
         allowMultiple: false,
@@ -92,25 +109,10 @@ class _LoadingImportWidgetState extends State<LoadingImportWidget> {
                             height: 15,
                           ),
                           GestureDetector(
-                              onTap: () async {
-                                final bytes = await rootBundle.load(
-                                    "assets/download/how_to_import_transactions.pdf");
-                                final file = File(
-                                    "/storage/emulated/0/Download/istruzioni.pdf");
-                                await file
-                                    .writeAsBytes(bytes.buffer.asUint8List());
-
-                                ScaffoldMessenger.of(context)
-                                    .showSnackBar(SnackBar(
-                                  content: Text(
-                                      "Salvato sul dispositivo \n${file.path}"),
-                                  action: SnackBarAction(
-                                      label: "Apri",
-                                      onPressed: () {
-                                        OpenFile.open(file.path);
-                                      }),
-                                ));
-                              },
+                              onTap: () => saveAsset(
+                                  context,
+                                  "assets/download/how_to_import_transactions.pdf",
+                                  "istruzioni.pdf"),
                               child: Row(
                                 children: [
                                   Text(
@@ -144,25 +146,10 @@ class _LoadingImportWidgetState extends State<LoadingImportWidget> {
                             height: 15,
                           ),
                           GestureDetector(
-                              onTap: () async {
-                                final bytes = await rootBundle
-                                    .load("assets/download/esempio.xlsx");
-                                final file = File(
-                                    "/storage/emulated/0/Download/esempio.xlsx");
-                                await file
-                                    .writeAsBytes(bytes.buffer.asUint8List());
-
-                                ScaffoldMessenger.of(context)
-                                    .showSnackBar(SnackBar(
-                                  content: Text(
-                                      "Salvato sul dispositivo \n${file.path}"),
-                                  action: SnackBarAction(
-                                      label: "Apri",
-                                      onPressed: () {
-                                        OpenFile.open(file.path);
-                                      }),
-                                ));
-                              },
+                              onTap: () => saveAsset(
+                                  context,
+                                  "assets/download/esempio.xlsx",
+                                  "esempio.xlsx"),
                               child: Row(
                                 children: [
                                   Text(
@@ -209,15 +196,15 @@ class _LoadingImportWidgetState extends State<LoadingImportWidget> {
         );
       case ImportState.loading:
         return AlertDialog(
-
           backgroundColor: Theme.of(context).colorScheme.tertiary,
           title: const Text("Importazione..."),
           content: Container(
-            padding:  const EdgeInsets.only(
-              top: 20,
-              bottom: 20
-            ),
-            child:  IntrinsicHeight(child: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.onPrimary,))),
+            padding: const EdgeInsets.only(top: 20, bottom: 20),
+            child: IntrinsicHeight(
+                child: Center(
+                    child: CircularProgressIndicator(
+              color: Theme.of(context).colorScheme.onPrimary,
+            ))),
           ),
         );
       case ImportState.complete:

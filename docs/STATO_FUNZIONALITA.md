@@ -34,7 +34,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Impostazioni | Tema scuro | ✅ | Salvato su Supabase e in SharedPreferences |
 | Impostazioni | Titoli in maiuscolo | ✅ | |
 | Impostazioni | Import da Excel | 🟡 | La UI dice ".csv" ma accetta solo `.xlsx`. Colonne A-E: titolo, importo, data, categoria, tipo. Una categoria sconosciuta diventa ALTRO. Un importo testuale con la virgola ("12,50") fa fallire il parsing. |
-| Impostazioni | Export | ❌ | Mostra "Funzionalità non ancora disponibile!"; il vecchio codice legge Firestore |
+| Impostazioni | Export | ❌ | Mostra "Funzionalità non ancora disponibile!"; il vecchio codice su Firestore è stato eliminato con B7 |
 | Account | Intera sezione | ⚰️ | **Non raggiungibile**: la voce "Account" in `settings_screen.dart` è commentata. Le schermate sotto esistono ma nessuno le apre. |
 | Account | Cambio password | ⚰️🟡 | Manderebbe l'email di reset, ma il testo mostra un indirizzo email **scritto nel codice**, non quello dell'utente ([change_password_screen.dart:100](../frontend/mobile/lib/screens/settings/account/change_password_screen.dart#L100)) |
 | Account | Cambio email | ⚰️❌ | Usa `auth.admin.updateUserById`, che richiede la service role key; la schermata OTP è incompleta |
@@ -63,7 +63,11 @@ Ora i nomi stanno in due costanti di `utils.dart`: `creditCategoryNames` (CREDIT
 
 **B6. ✅ Corretto il 17/12/2026: colore casuale dei portafogli.** `getRandomColorValue` usava `Random().nextInt(walletColors.length - 1)`, che non sceglieva mai l'ultimo colore (viola), e passava per `Color.value`, deprecato. Ora `randomWalletColor()` in `wallet_color.dart` restituisce direttamente uno qualsiasi dei colori. Nei due dialog delle categorie c'era un campo `color` calcolato allo stesso modo e mai usato: eliminato.
 
-**B7. Percorsi Android fissi.** Import ed export scrivono in `/storage/emulated/0/Download/...`, che con lo scoped storage (Android 10 e successivi) può fallire.
+**B7. ✅ Corretto il 17/12/2026: percorsi Android fissi.** Il dialog di import copiava `istruzioni.pdf` ed `esempio.xlsx` in `/storage/emulated/0/Download/...` con `File.writeAsBytes`. Con lo scoped storage (da Android 10) l'app non può scrivere lì da sola, né sovrascrivere un file creato da un'altra installazione, e l'errore non veniva mostrato. Anche l'APK attuale usa gli stessi percorsi.
+
+Ora `saveAsset` in `loading_import_widget.dart` apre la finestra di sistema "Salva con nome" (`FilePicker.saveFile`): l'utente sceglie la cartella e non servono permessi. Se annulla non succede niente, se il salvataggio fallisce compare "File non salvato". Il pulsante "Apri" dello snackbar è stato tolto, perché `file_picker` non restituisce il percorso vero del file scelto. `file_picker` è passato dalla 8 alla 11: la 8 apriva la finestra con il tipo `*/*`, e se il file esisteva già Android lo chiamava `istruzioni.pdf (1)`, che non si apre più come PDF; la 11 ricava il tipo dal nome e produce `istruzioni (1).pdf`.
+
+L'export con il percorso fisso era `loading_export_widget.dart`, basato su Firestore e non raggiungibile (il pulsante Esporta mostra "Funzionalità non ancora disponibile!", come nell'APK attuale): eliminato insieme a `exportOldData`. Lo stesso percorso resta solo in `start_import.dart`, codice morto.
 
 **B8. Modificare o eliminare una transazione non aggiorna il portafoglio** (database, scelta voluta). La transazione non è collegata al portafoglio (`transactions` non ha `wallet_id`), perché il portafoglio si può eliminare prima della transazione: a quel punto non ci sarebbe più niente da aggiornare. In pratica:
 - l'inserimento con `p_wallet_id` aggiorna `wallets.amount` e `users.total_wallet`;
@@ -103,7 +107,7 @@ La correzione è [supabase/correzione_b9.sql](../supabase/correzione_b9.sql), es
 - **Errori ignorati**: molti `catch (e) { print(e); }`, ~30 `print` di debug ("SALVE E BENVENTUO…", "MO TI FACCIO LO SHOW").
 - **`enum Type`** in `utils.dart` nasconde `dart:core.Type`.
 - **Dipendenze inutili** in `pubspec.yaml`: `firebase_*`, `cloud_firestore`, `sqflite`, `localization`, `flutter_email_sender`, `mailer`, `flutter_local_notifications`, `material` (non usate o usate solo da codice morto).
-- **Firebase residuo**: `google-services.json` con un package diverso, `firebase.json` che punta a un file inesistente, 11 file con import di Firestore.
+- **Firebase residuo**: `google-services.json` con un package diverso, `firebase.json` che punta a un file inesistente, 9 file con import di Firebase o Firestore.
 - **Test solo sui grafici**: `test/graphs_data_test.dart` e `test/graphs_view_test.dart`. `test/widget_test.dart` è il template del contatore e fallirebbe.
 - **Artefatti nel commit**: `android/build/reports/problems/problems-report.html`.
 - **Testi**: tutti in italiano direttamente nel codice, nonostante `supportedLocales: [en, it]`.

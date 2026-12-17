@@ -181,6 +181,6 @@ Nota: entrambi i temi dichiarano `brightness: Brightness.dark`.
 
 Dal codice si leggono tre fasi:
 
-1. **Firebase** (Auth + Firestore, con dati in `users/{uid}/transactions`): restano import in 11 file, [credits_screen.dart](../frontend/mobile/lib/screens/transactions/components/credits_screen.dart) tutto commentato, l'export in [import_export_screen.dart](../frontend/mobile/lib/screens/settings/import_export/import_export_screen.dart), `google-services.json` e `firebase.json`.
+1. **Firebase** (Auth + Firestore, con dati in `users/{uid}/transactions`): restano import in 9 file, [credits_screen.dart](../frontend/mobile/lib/screens/transactions/components/credits_screen.dart) tutto commentato, `google-services.json` e `firebase.json`. Il vecchio export da Firestore è stato eliminato con B7.
 2. **Cache offline con SQLite** (`sqflite`): i file `*_local_storage.dart` e `local_storage_service.dart` sono interamente commentati; il campo `is_synced` dei modelli viene da qui.
 3. **Supabase** (attuale): tutto passa da `Db`.

@@ -54,6 +54,7 @@ mobile/
 │   ├── initial_amount_test.dart   importo iniziale: pulsante "Annulla differenza", dialog, lettura degli importi
 │   ├── categories_test.dart    cestino nascosto per ALTRO, CREDITO e DEBITO (B4)
 │   ├── wallets_test.dart       colore casuale dei portafogli (B6)
+│   ├── import_files_test.dart  salvataggio di istruzioni ed esempio dal dialog di import (B7)
 │   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1), giorni, mesi e barra dei mesi (B2)
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
@@ -103,9 +104,8 @@ lib/
 │       ├── transaction_card.dart     riga di una transazione (+/− importo, icona categoria); il tap apre il dettaglio
 │       ├── transaction_detail_screen.dart  dettaglio, con i pulsanti Modifica ed Elimina
 │       ├── category_icon.dart        icona della categoria a partire dal codepoint
-│       ├── category_widget.dart      riga della categoria, eliminabile (tranne ALTRO/CREDITI/DEBITI)
-│       ├── loading_import_widget.dart  dialog di import: scelta del .xlsx, avanzamento, download di esempio e guida
-│       └── loading_export_widget.dart  ⚠️ export su .xlsx basato su Firestore (disattivato nella UI)
+│       ├── category_widget.dart      riga della categoria, eliminabile (tranne ALTRO/CREDITO/DEBITO)
+│       └── loading_import_widget.dart  dialog di import: scelta del .xlsx, avanzamento; saveAsset salva esempio e guida con "Salva con nome"
 │
 └── screens/
     ├── auth/
