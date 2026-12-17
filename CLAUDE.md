@@ -27,7 +27,7 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 cd frontend/mobile
 flutter pub get
 flutter analyze            # riferimento attuale: 0 errori, 3 warning, 24 info
-flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart
+flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart test/categories_test.dart
 flutter run                # dispositivo o emulatore Android
 flutter build apk --release
 ```
@@ -53,7 +53,7 @@ flutter build apk --release
 - `amount` è **sempre positivo**; il segno dipende da `type`.
 - **Importo iniziale** (`users.initial_amount`): non è una transazione ed è già compreso nel bilancio, quindi `total_balance` = importo iniziale + entrate − uscite. Così l'APK attuale, che non conosce la colonna, vede lo stesso bilancio. Può essere negativo. Si modifica in Impostazioni → Generali; il pulsante "Annulla differenza" in Home lo sposta per pareggiare bilancio e portafogli.
 - `Type` (in `lib/common/utils/utils.dart`) vale `entrata` | `uscita`; nel DB è la stringa minuscola (`type.name`).
-- Nomi delle categorie in MAIUSCOLO. Categorie speciali: `ALTRO` (ripiego nell'import), `CREDITO` (uscita) e `DEBITO` (entrata), per la sezione crediti. Attenzione: in parte del codice compaiono al plurale (bug B4).
+- Nomi delle categorie in MAIUSCOLO. Categorie speciali: `ALTRO` (ripiego nell'import), `CREDITO` (uscita) e `DEBITO` (entrata), per la sezione crediti. I nomi sono nelle costanti `creditCategoryNames` e `protectedCategoryNames` di `utils.dart`: usare quelle.
 - Le categorie iniziali, il portafoglio "Contanti" e la riga di `users` li crea il trigger `handle_new_user` alla registrazione. `initial_categories.dart` è superato.
 - Una transazione non ricorda il portafoglio (`transactions` non ha `wallet_id`): è voluto, perché il portafoglio si può eliminare prima della transazione. Modificarla o eliminarla quindi non aggiorna il portafoglio (B8: per ora resta così, si correggerà più avanti).
 - Icone delle categorie: codepoint `int` di `MaterialIcons`.

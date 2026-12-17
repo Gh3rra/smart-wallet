@@ -4,6 +4,13 @@ import 'package:mobile/common/utils/wallet_color.dart';
 
 enum Type { entrata, uscita }
 
+/// Categorie della sezione crediti: CREDITO è un'uscita, DEBITO un'entrata.
+const creditCategoryNames = ["CREDITO", "DEBITO"];
+
+/// Categorie che non si possono eliminare: ALTRO serve all'import,
+/// CREDITO e DEBITO alla sezione crediti.
+const protectedCategoryNames = ["ALTRO", ...creditCategoryNames];
+
 String formatDoubleToString(double num) {
   return NumberFormat("#,###.##", "it_IT").format(num);
 }

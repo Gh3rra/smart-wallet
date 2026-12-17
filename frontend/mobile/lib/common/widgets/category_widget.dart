@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile/common/services/db.dart';
+import 'package:mobile/common/utils/utils.dart';
 import 'package:mobile/model/category_model.dart';
 
 class CategoryWidget extends StatefulWidget {
@@ -78,9 +79,7 @@ class _CategoryWidgetState extends State<CategoryWidget> {
             ),
           ],
         ),
-        widget.category.name == "CREDITI" ||
-                widget.category.name =="DEBITI" ||
-                widget.category.name == "ALTRO"
+        protectedCategoryNames.contains(widget.category.name)
             ? const SizedBox()
             : IconButton(
                 onPressed: isLoadingDelete == false ? delete : null,

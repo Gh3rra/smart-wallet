@@ -21,7 +21,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Home | Importo iniziale e pulsante "Annulla differenza" | ✅ | L'importo si modifica in Impostazioni → Generali. Database aggiornato il 17/12/2026 con [importo_iniziale.sql](../supabase/importo_iniziale.sql) |
 | Home | Portafogli: lista, aggiunta, modifica, eliminazione | ✅ | Non c'è UI per riordinarli (`order_index`) |
 | Home | Ultime 3 transazioni | ✅ | |
-| Home | Ultimi crediti e debiti | 🟡 | Dipende dai nomi esatti `CREDITO`/`DEBITO`: vedi bug B4 |
+| Home | Ultimi crediti e debiti | ✅ | Usa le categorie `CREDITO`/`DEBITO`, che non si possono eliminare (B4 corretto) |
 | Transazioni | **Form a step** di inserimento | ✅ | 7 step; il portafoglio è facoltativo |
 | Transazioni | Lista raggruppata per giorno | ✅ | Totale del giorno con il segno (B1 corretto) |
 | Transazioni | Barra dei mesi per saltare nella lista | ✅ | B2 corretto: compare scorrendo, se ci sono almeno due mesi |
@@ -30,7 +30,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Grafici | Spese/Entrate per mese (gruppi di 7 giorni) e per anno (12 mesi), swipe tra i periodi, tap su una barra per filtrare | ✅ | Riscritti secondo [SPEC_GRAFICI.md](SPEC_GRAFICI.md); coperti da test di logica e widget, non provati su un dispositivo |
 | Grafici | Importi per categoria e dettaglio della categoria ordinabile per data o importo | ✅ | Senza i bug G1–G3 dell'app attuale |
 | Categorie | Lista entrate e uscite, aggiunta con icona | ✅ | |
-| Categorie | Eliminazione | 🟡 | Bloccata se ci sono transazioni; la protezione di quelle di sistema usa nomi sbagliati (B4) |
+| Categorie | Eliminazione | ✅ | Bloccata se ci sono transazioni; ALTRO, CREDITO e DEBITO non hanno il cestino (B4 corretto) |
 | Impostazioni | Tema scuro | ✅ | Salvato su Supabase e in SharedPreferences |
 | Impostazioni | Titoli in maiuscolo | ✅ | |
 | Impostazioni | Import da Excel | 🟡 | La UI dice ".csv" ma accetta solo `.xlsx`. Colonne A-E: titolo, importo, data, categoria, tipo. Una categoria sconosciuta diventa ALTRO. Un importo testuale con la virgola ("12,50") fa fallire il parsing. |
@@ -55,11 +55,9 @@ Ora `TransactionsScreen` è una sola schermata per "Transazioni" e "Crediti e De
 
 **B3. ✅ Risolto in `feat/grafici`: i grafici non si aggiornavano mentre la tab restava aperta.** Il vecchio `date_graphs.dart` calcolava i dati solo in `initState` e non implementava `didUpdateWidget`. I nuovi grafici ricalcolano tutto a ogni evento dello stream.
 
-**B4. Nomi delle categorie speciali incoerenti.**
-- Seed e stream dei crediti: `CREDITO` / `DEBITO` (singolare): [initial_categories.dart:5-6](../frontend/mobile/lib/common/utils/initial_categories.dart#L5-L6), [db.dart:142](../frontend/mobile/lib/common/services/db.dart#L142)
-- Protezione contro l'eliminazione e `getRecentDebitsAndCredits` (non usata): `CREDITI` / `DEBITI` (plurale): [category_widget.dart:81-83](../frontend/mobile/lib/common/widgets/category_widget.dart#L81-L83), [db.dart:317](../frontend/mobile/lib/common/services/db.dart#L317)
+**B4. ✅ Corretto il 17/12/2026: nomi delle categorie speciali incoerenti.** Lo stream dei crediti usava `CREDITO` / `DEBITO` (singolare, come il trigger della registrazione), mentre la protezione contro l'eliminazione in `category_widget.dart` e `getRecentDebitsAndCredits` (non usata) usavano `CREDITI` / `DEBITI`. Così CREDITO e DEBITO si potevano eliminare (se senza transazioni) e la sezione dei crediti si svuotava.
 
-Risultato: CREDITO e DEBITO si possono eliminare (se non hanno transazioni) e a quel punto la sezione dei crediti si svuota. Nell'app attuale i plurali non ci sono più: il controllo è stato corretto o tolto (vedi [ANALISI_APK.md](ANALISI_APK.md)).
+Ora i nomi stanno in due costanti di `utils.dart`: `creditCategoryNames` (CREDITO, DEBITO), usata dallo stream dei crediti, e `protectedCategoryNames` (ALTRO, CREDITO, DEBITO), usata per nascondere il cestino. `getRecentDebitsAndCredits` è stata eliminata. Anche l'app attuale usa il singolare (vedi [ANALISI_APK.md](ANALISI_APK.md)).
 
 **B5. ✅ Risolto in `feat/grafici`: grafici illeggibili con il tema chiaro.** Il vecchio `date_graphs.dart` usava `Colors.white` e `Colors.grey` fissi. I nuovi grafici prendono tutti i colori dal tema.
 

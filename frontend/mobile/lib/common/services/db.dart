@@ -139,7 +139,7 @@ class Db {
     final List<int> debtsAndCreditsId = await _supabase
         .from("categories")
         .select("id")
-        .inFilter('name', ['DEBITO', 'CREDITO']).then(
+        .inFilter('name', creditCategoryNames).then(
       (value) => value
           .map(
             (e) => e["id"] as int,
@@ -301,29 +301,6 @@ class Db {
       return transactions;
     } catch (e) {
       print("GET TRASNSACTIONS ERROR : $e");
-      rethrow;
-    }
-  }
-
-  Future<List<TransactionModel>> getRecentDebitsAndCredits() async {
-    try {
-      List<TransactionModel> transactions = [];
-      final transactionsList = await _supabase
-          .from('transactions')
-          .select('''
-          *,
-          category:categories!inner(*)
-          ''')
-          .inFilter('categories.name', ['DEBITI', 'CREDITI'])
-          .order('date')
-          .limit(3);
-
-      for (var transaction in transactionsList) {
-        transactions.add(TransactionModel.fromMap(transaction));
-      }
-      return transactions;
-    } catch (e) {
-      print(e);
       rethrow;
     }
   }
