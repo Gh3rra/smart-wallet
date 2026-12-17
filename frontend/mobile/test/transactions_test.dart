@@ -93,6 +93,42 @@ void main() {
       expect(typed, ["casa"]);
       expect(controller.text, "casa");
     });
+
+    testWidgets("toccando fuori il campo non è più attivo", (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          theme: darkTheme,
+          home: Scaffold(
+              body: Column(children: [
+            SearchBarWidget(
+                controller: TextEditingController(), onChanged: (_) {}),
+            const SizedBox(height: 300, child: Text("lista")),
+          ]))));
+      bool hasFocus() => tester
+          .widget<EditableText>(find.byType(EditableText))
+          .focusNode
+          .hasFocus;
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pump();
+      expect(hasFocus(), isTrue);
+
+      await tester.tap(find.text("lista"));
+      await tester.pump();
+      expect(hasFocus(), isFalse);
+    });
+
+    testWidgets("nel tema chiaro resta arrotondato anche con il focus",
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          theme: lightTheme,
+          home: Scaffold(
+              body: SearchBarWidget(
+                  controller: TextEditingController(), onChanged: (_) {}))));
+      final decoration =
+          tester.widget<TextField>(find.byType(TextField)).decoration!;
+      expect(decoration.focusedBorder, isA<OutlineInputBorder>());
+      expect(decoration.focusedBorder, decoration.border);
+    });
   });
 
   group("barra dei mesi (B2)", () {

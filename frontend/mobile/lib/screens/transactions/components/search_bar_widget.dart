@@ -10,12 +10,17 @@ class SearchBarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final border = OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none);
     return Container(
       height: 35,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: TextFormField(
         controller: controller,
         onChanged: onChanged,
+        // Chiudere la tastiera con Indietro lascia il campo attivo, e tornando
+        // dal dettaglio di una transazione la tastiera si riaprirebbe.
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
         textInputAction: TextInputAction.search,
         style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
         decoration: InputDecoration(
@@ -25,9 +30,9 @@ class SearchBarWidget extends StatelessWidget {
             filled: true,
             hintStyle:
                 TextStyle(color: Theme.of(context).colorScheme.onTertiary),
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(20),
-                borderSide: BorderSide.none),
+            border: border,
+            // Il tema chiaro ha un bordo sottolineato per il focus.
+            focusedBorder: border,
             prefixIcon: Icon(
               Icons.search_rounded,
               color: Theme.of(context).colorScheme.onTertiary,
