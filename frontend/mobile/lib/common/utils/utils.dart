@@ -1,6 +1,4 @@
-import 'dart:math';
 import 'package:intl/intl.dart';
-import 'package:mobile/common/utils/wallet_color.dart';
 
 enum Type { entrata, uscita }
 
@@ -24,8 +22,4 @@ double formatDoubleFromString(String num) {
 
 double formatDouble(double num) {
   return formatDoubleFromString(NumberFormat("###.##").format(num));
-}
-
-int getRandomColorValue() {
-  return walletColors[Random().nextInt(walletColors.length - 1)].value;
 }

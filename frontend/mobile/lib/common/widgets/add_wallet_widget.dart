@@ -19,7 +19,7 @@ class _AddWalletWidgetState extends State<AddWalletWidget> {
   TextEditingController nameController = TextEditingController();
   TextEditingController amountController = TextEditingController();
   GlobalKey<FormState> formKey = GlobalKey();
-  Color color = Color(getRandomColorValue());
+  Color color = randomWalletColor();
   bool isLoading = false;
 
   submit() async {

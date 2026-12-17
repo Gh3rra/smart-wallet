@@ -61,7 +61,7 @@ Ora i nomi stanno in due costanti di `utils.dart`: `creditCategoryNames` (CREDIT
 
 **B5. ✅ Risolto in `feat/grafici`: grafici illeggibili con il tema chiaro.** Il vecchio `date_graphs.dart` usava `Colors.white` e `Colors.grey` fissi. I nuovi grafici prendono tutti i colori dal tema.
 
-**B6. Colore casuale dei portafogli.** `Random().nextInt(walletColors.length - 1)` non sceglie mai l'ultimo colore; usa anche `Color.value`, deprecato.
+**B6. ✅ Corretto il 17/12/2026: colore casuale dei portafogli.** `getRandomColorValue` usava `Random().nextInt(walletColors.length - 1)`, che non sceglieva mai l'ultimo colore (viola), e passava per `Color.value`, deprecato. Ora `randomWalletColor()` in `wallet_color.dart` restituisce direttamente uno qualsiasi dei colori. Nei due dialog delle categorie c'era un campo `color` calcolato allo stesso modo e mai usato: eliminato.
 
 **B7. Percorsi Android fissi.** Import ed export scrivono in `/storage/emulated/0/Download/...`, che con lo scoped storage (Android 10 e successivi) può fallire.
 

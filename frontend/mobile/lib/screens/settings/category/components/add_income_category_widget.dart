@@ -20,7 +20,6 @@ class AddIncomeCategoryWidget extends StatefulWidget {
 class _AddIncomeCategoryWidgetState extends State<AddIncomeCategoryWidget> {
   TextEditingController nameController = TextEditingController();
   GlobalKey<FormState> formKey = GlobalKey();
-  Color color = Color(getRandomColorValue());
   bool isLoading = false;
   IconPickerIcon? icon;
 

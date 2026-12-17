@@ -20,7 +20,6 @@ class AddExpenseCategoryWidget extends StatefulWidget {
 class _AddExpenseCategoryWidgetState extends State<AddExpenseCategoryWidget> {
   TextEditingController nameController = TextEditingController();
   GlobalKey<FormState> formKey = GlobalKey();
-  Color color = Color(getRandomColorValue());
   bool isLoading = false;
   IconPickerIcon? icon;
 

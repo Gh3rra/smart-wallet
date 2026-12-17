@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 List<Color> walletColors = [
@@ -7,3 +9,7 @@ List<Color> walletColors = [
   Colors.deepOrange,
   Colors.purple,
 ];
+
+/// Colore proposto per un nuovo portafoglio: uno qualsiasi della lista.
+Color randomWalletColor() =>
+    walletColors[Random().nextInt(walletColors.length)];

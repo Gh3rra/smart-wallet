@@ -53,6 +53,7 @@ mobile/
 │   ├── graphs_view_test.dart   test del widget dei grafici (tap, deselezione, Entrate, anno, swipe)
 │   ├── initial_amount_test.dart   importo iniziale: pulsante "Annulla differenza", dialog, lettura degli importi
 │   ├── categories_test.dart    cestino nascosto per ALTRO, CREDITO e DEBITO (B4)
+│   ├── wallets_test.dart       colore casuale dei portafogli (B6)
 │   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1), giorni, mesi e barra dei mesi (B2)
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
@@ -90,7 +91,7 @@ lib/
 │   ├── utils/
 │   │   ├── utils.dart                enum Type { entrata, uscita }; formattazione degli importi in it_IT
 │   │   ├── colors.dart               costanti di colore vecchie (in gran parte sostituite dal tema)
-│   │   ├── wallet_color.dart         5 colori predefiniti per i portafogli
+│   │   ├── wallet_color.dart         5 colori predefiniti per i portafogli e randomWalletColor()
 │   │   └── initial_categories.dart   ⚰️ elenco delle categorie iniziali (riferimento; il seeding è su Supabase)
 │   └── widgets/
 │       ├── my_button.dart            pulsante arrotondato con stato di caricamento
