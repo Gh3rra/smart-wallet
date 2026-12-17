@@ -73,6 +73,8 @@ Categorie iniziali previste ([initial_categories.dart](../frontend/mobile/lib/co
 - **Uscite:** ABBONAMENTI, ALTRO, CASA, CREDITO, DEBITO, SALUTE, SPORT, UNIVERSITÀ, USCITE, VEICOLI, VIAGGI
 - **Entrate:** ALTRO, REGALI, STIPENDIO
 
+Attenzione: nei dati dell'app attuale **DEBITO è di tipo entrata** (soldi ricevuti in prestito), mentre CREDITO è un'uscita (soldi prestati). Lo si vede negli screenshot dei grafici in [SPEC_GRAFICI.md](SPEC_GRAFICI.md). Va verificato come le crea il seeding lato server.
+
 ### `transactions`
 
 | Colonna | Tipo dedotto | Uso |

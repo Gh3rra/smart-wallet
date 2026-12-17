@@ -16,6 +16,7 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 - [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md): schema e RPC dedotti
 - [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, bug B1–B7, sicurezza S1–S6
 - [docs/ANALISI_APK.md](docs/ANALISI_APK.md): metodo e risultati del confronto con l'APK attuale
+- [docs/SPEC_GRAFICI.md](docs/SPEC_GRAFICI.md): specifica della pagina Grafici e del dettaglio categoria dell'app attuale (dagli screenshot), con i bug G1–G3 da non replicare
 
 ## Comandi
 

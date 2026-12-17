@@ -25,7 +25,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
 | Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; il modello non legge `wallet_id` |
 | Grafici | Andamento mensile di uscite ed entrate (ultimi 6 mesi) | 🟡 | Etichette bianche fisse, invisibili con il tema chiaro (B5) |
-| Grafici | Vista **annuale** | ❌ | Non esiste in questo snapshot |
+| Grafici | Vista **annuale** | ❌ | Non esiste in questo snapshot. Nell'app attuale sì: vedi [SPEC_GRAFICI.md](SPEC_GRAFICI.md) |
 | Grafici | Per categoria | ⚰️ | `category_graphs.dart` è una copia di `date_graphs.dart` mai usata |
 | Categorie | Lista entrate e uscite, aggiunta con icona | ✅ | |
 | Categorie | Eliminazione | 🟡 | Bloccata se ci sono transazioni; la protezione di quelle di sistema usa nomi sbagliati (B4) |

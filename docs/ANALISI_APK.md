@@ -6,7 +6,7 @@ Confronto tra l'APK dell'app oggi in uso (il cui sorgente è andato perso) e il 
 
 - È **un'app Flutter** ed è **la stessa app** di questo repository, più avanti: stesso package `com.smartwallet.mobile` e gran parte del codice in comune.
 - Usa **lo stesso progetto Supabase** (`vnedtoqwbeifzbwscpxn`) e **le stesse 8 RPC**: il contratto con il backend non è cambiato.
-- Le differenze reali stanno soprattutto nei **grafici**, che sono stati riscritti con aggregazioni per settimana, mese e anno e una vista per categoria. Ci sono poi i colori dei portafogli, il dialog delle categorie e qualche correzione.
+- Le differenze reali stanno soprattutto nei **grafici**, che sono stati riscritti con aggregazioni per settimana, mese e anno e una vista per categoria. Ci sono poi i colori dei portafogli, il dialog delle categorie e qualche correzione. La specifica dei grafici, ricavata dagli screenshot, è in [SPEC_GRAFICI.md](SPEC_GRAFICI.md).
 
 ## File analizzato
 
