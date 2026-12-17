@@ -124,7 +124,7 @@ SALUTE                                    ← nome della categoria (grassetto, g
 
 ## 4. Osservazioni sui dati
 
-- Nell'app attuale la categoria **DEBITO è di tipo entrata** (compare in blu tra le Entrate), mentre **CREDITO è di tipo uscita**. In [initial_categories.dart](../frontend/mobile/lib/common/utils/initial_categories.dart) invece sono tutte e due uscite: va verificato sul DB come sono le categorie iniziali, e il trigger che le crea.
+- Nell'app attuale la categoria **DEBITO è di tipo entrata** (compare in blu tra le Entrate), mentre **CREDITO è di tipo uscita**. ✅ Verificato sul database: le crea così il trigger della registrazione (`handle_new_user`, vedi [BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). [initial_categories.dart](../frontend/mobile/lib/common/utils/initial_categories.dart), che le mette tutte e due tra le uscite, è superato e non è usato.
 - I grafici mostrano anche le categorie CREDITO e DEBITO, come categorie normali.
 
 ## 5. Domande sul comportamento

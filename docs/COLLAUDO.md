@@ -20,7 +20,7 @@ Si usa così, chiedendolo in una sessione di Claude Code:
 L'app usa il progetto Supabase vero, quindi l'agente lavora solo su un **account di prova**:
 - **Come riconosce l'account.** In Home deve esserci il portafoglio **PROVA**. Se manca, o se compare la schermata di login, l'agente si ferma. Ripete il controllo prima di ogni azione che scrive dati.
 - **Le credenziali non le vede mai.** Il login lo fai tu sull'emulatore, e la sessione resta salvata anche tra un `flutter run` e l'altro.
-- **Le RLS.** L'isolamento tra l'account di prova e il tuo dipende dalle RLS di Supabase, perché gli stream non filtrano per utente. Se l'account di prova mostrasse dati tuoi, le RLS sarebbero sbagliate: andrebbe sistemato subito.
+- **Le RLS.** L'isolamento tra l'account di prova e il tuo dipende dalle RLS di Supabase, perché gli stream non filtrano per utente. Le RLS sono state verificate il 17/12/2026: su tutte le tabelle ogni utente vede e modifica solo i propri dati ([BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)).
 
 ## Preparazione (una volta sola)
 
@@ -39,7 +39,8 @@ L'app usa il progetto Supabase vero, quindi l'agente lavora solo su un **account
 5. Nell'app apri Impostazioni → Importa/Esporta → "Importa CSV" e scegli `dati_prova.xlsx` dalla cartella Download.
 
 Note sui dati:
-- Le categorie sono quelle di [initial_categories.dart](../frontend/mobile/lib/common/utils/initial_categories.dart). Se una categoria non esiste sull'account, l'import usa ALTRO.
+- Le categorie usate sono tutte tra quelle che il database crea a ogni nuovo account (vedi "Registrazione" in [BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). Se una categoria mancasse, l'import userebbe ALTRO.
+- Il nuovo account ha anche il portafoglio "Contanti", con importo 0. L'import aggiorna solo il bilancio totale, non i portafogli.
 - Ogni import aggiunge le transazioni a quelle già presenti, quindi importare due volte le duplica.
 - I dati dipendono dalla data in cui li generi: coprono i 18 mesi precedenti. Contengono apposta alcuni casi limite dei grafici:
   - l'ultimo giorno del mese;

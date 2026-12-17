@@ -16,6 +16,7 @@ smart-wallet/
 │   ├── apk_strings.py          stringhe e file sorgente presenti in libapp.so
 │   ├── compare_texts.py        confronto file e testi APK ↔ repository
 │   └── apk_context.py          ricerca di parole con il contesto
+├── supabase/estratto_schema.sql   RLS, policy, trigger e funzioni copiati dal database (vedi BACKEND_SUPABASE.md)
 ├── tools/app/ui.py             comandi adb per pilotare l'app sull'emulatore (vedi COLLAUDO.md)
 ├── .vscode/settings.json       solo l'impostazione Java "interactive"
 └── frontend/

@@ -15,8 +15,8 @@ I grafici sono stati reimplementati da qui seguendo `docs/SPEC_GRAFICI.md` (bran
 Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 - [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md): livelli, flussi, form a step, tema
 - [docs/STRUTTURA.md](docs/STRUTTURA.md): mappa dei file
-- [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md): schema e RPC dedotti
-- [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, bug B1–B7, sicurezza S1–S6
+- [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md): schema, RLS e RPC verificati sul progetto, con le query per rileggerli
+- [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, bug B1–B9, sicurezza S1–S6
 - [docs/ANALISI_APK.md](docs/ANALISI_APK.md): metodo e risultati del confronto con l'APK attuale
 - [docs/SPEC_GRAFICI.md](docs/SPEC_GRAFICI.md): specifica della pagina Grafici e del dettaglio categoria dell'app attuale (dagli screenshot), con i bug G1–G3 da non replicare
 - [docs/COLLAUDO.md](docs/COLLAUDO.md): prove dell'app avviata con il subagente `collaudo-app`, sull'emulatore e con l'account di prova
@@ -41,7 +41,7 @@ flutter build apk --release
 
 ## Architettura in breve
 
-- **Backend = Supabase** (`vnedtoqwbeifzbwscpxn`), solo con la anon key. Lo schema SQL e le RPC **non sono nel repo**: non inventarli; partire da `docs/BACKEND_SUPABASE.md` e, se serve certezza, chiedere un dump dello schema.
+- **Backend = Supabase** (`vnedtoqwbeifzbwscpxn`), solo con la anon key. Policy, trigger e funzioni sono in `supabase/estratto_schema.sql`, copiati dal database il 17/12/2026; le colonne sono in `docs/BACKEND_SUPABASE.md`. Chiavi, vincoli ed enum non sono nel repo: non inventarli. Le modifiche al database le esegue l'utente su Supabase: proporre l'SQL, poi aggiornare l'estratto con le query del documento.
 - **`lib/common/services/db.dart` (classe `Db`) è l'unico livello dati.** Si usa con `Db().metodo()` ovunque.
 - Le schermate leggono con `StreamBuilder` su `.stream()` di Supabase e fanno la join transazioni→categorie nel client.
 - Stato globale: solo `ThemeManager` (provider) per `themeMode` e `capsLock`.
@@ -52,10 +52,12 @@ flutter build apk --release
 - **I saldi si modificano solo tramite RPC** (`insert_/edit_/delete_transaction_and_update_balance`, `insert_/edit_/delete_wallet`, `insert_transactions_from_import`). Non scrivere direttamente su `transactions` o `wallets`: `users.total_balance`, `users.total_wallet` e `wallets.amount` andrebbero fuori sincrono.
 - `amount` è **sempre positivo**; il segno dipende da `type`.
 - `Type` (in `lib/common/utils/utils.dart`) vale `entrata` | `uscita`; nel DB è la stringa minuscola (`type.name`).
-- Nomi delle categorie in MAIUSCOLO. Categorie speciali: `ALTRO` (ripiego nell'import), `CREDITO` e `DEBITO` (sezione crediti). Attenzione: in parte del codice compaiono al plurale (bug B4).
+- Nomi delle categorie in MAIUSCOLO. Categorie speciali: `ALTRO` (ripiego nell'import), `CREDITO` (uscita) e `DEBITO` (entrata), per la sezione crediti. Attenzione: in parte del codice compaiono al plurale (bug B4).
+- Le categorie iniziali, il portafoglio "Contanti" e la riga di `users` li crea il trigger `handle_new_user` alla registrazione. `initial_categories.dart` è superato.
+- Una transazione non ricorda il portafoglio (`transactions` non ha `wallet_id`): è voluto, perché il portafoglio si può eliminare prima della transazione. Modificarla o eliminarla quindi non aggiorna il portafoglio (B8).
 - Icone delle categorie: codepoint `int` di `MaterialIcons`.
 - Importi formattati con `formatDoubleToString` (locale `it_IT`); date mostrate come `dd/MM/yyyy`.
-- Gli stream non filtrano per utente: l'isolamento dipende dalle RLS.
+- Gli stream non filtrano per utente: l'isolamento dipende dalle RLS, verificate il 17/12/2026 (policy limitate al proprietario su tutte le tabelle).
 
 ## Codice semplice
 

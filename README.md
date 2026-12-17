@@ -14,7 +14,7 @@ App mobile (Flutter, pensata per Android) per gestire le finanze personali a man
 | [tools/apk/](tools/apk/) | Script Python per confrontare l'APK dell'app attuale con questo codice |
 | [tools/app/](tools/app/), [.claude/agents/](.claude/agents/) | Prove dell'app avviata sull'emulatore con un subagente di Claude Code ([docs/COLLAUDO.md](docs/COLLAUDO.md)) |
 
-Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Lo schema SQL e le funzioni **non sono in questo repository**: vivono solo nel progetto Supabase. Quello che si ricava dal codice è in [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md).
+Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Le policy, i trigger e le funzioni, copiati dal progetto, sono in [supabase/estratto_schema.sql](supabase/estratto_schema.sql); tabelle, RLS e RPC sono descritte in [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md). Il database si modifica dal progetto Supabase, non da qui.
 
 ## Funzionalità (in questo snapshot)
 

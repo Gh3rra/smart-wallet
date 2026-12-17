@@ -25,7 +25,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Transazioni | Lista raggruppata per giorno | 🟡 | Il totale del giorno somma entrate e uscite senza segno (B1) |
 | Transazioni | Barra dei mesi per saltare nella lista | ❌ | Vedi B2 (è il "AGGIUSTARE DATE SCROLL" nel TODO) |
 | Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
-| Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; il modello non legge `wallet_id` |
+| Transazioni | Dettaglio, modifica, eliminazione | 🟡 | In modifica non si possono cambiare tipo e portafoglio; modifica ed eliminazione non aggiornano il portafoglio (B8) |
 | Grafici | Spese/Entrate per mese (gruppi di 7 giorni) e per anno (12 mesi), swipe tra i periodi, tap su una barra per filtrare | ✅ | Riscritti secondo [SPEC_GRAFICI.md](SPEC_GRAFICI.md); coperti da test di logica e widget, non provati su un dispositivo |
 | Grafici | Importi per categoria e dettaglio della categoria ordinabile per data o importo | ✅ | Senza i bug G1–G3 dell'app attuale |
 | Categorie | Lista entrate e uscite, aggiunta con icona | ✅ | |
@@ -63,12 +63,23 @@ Risultato: CREDITO e DEBITO si possono eliminare (se non hanno transazioni) e a 
 
 **B7. Percorsi Android fissi.** Import ed export scrivono in `/storage/emulated/0/Download/...`, che con lo scoped storage (Android 10 e successivi) può fallire.
 
+**B8. Modificare o eliminare una transazione non aggiorna il portafoglio** (database, scelta voluta). La transazione non è collegata al portafoglio (`transactions` non ha `wallet_id`), perché il portafoglio si può eliminare prima della transazione: a quel punto non ci sarebbe più niente da aggiornare. In pratica:
+- l'inserimento con `p_wallet_id` aggiorna `wallets.amount` e `users.total_wallet`;
+- modifica ed eliminazione correggono solo `total_balance`, quindi il saldo del portafoglio va sistemato a mano.
+
+Proposta, ancora da decidere: aggiungere una colonna `wallet_id` nullable con `references wallets(id) on delete set null`.
+- Finché il portafoglio esiste, modifica ed eliminazione lo aggiornano.
+- Quando il portafoglio viene eliminato, Postgres azzera `wallet_id` nelle sue transazioni, che da quel momento non toccano più nessun portafoglio.
+- Le transazioni già esistenti restano senza portafoglio e funzionano come oggi.
+
+**B9. Un id inesistente porta i totali a NULL** (database). `edit_`/`delete_transaction_and_update_balance`, `edit_wallet` e `delete_wallet` leggono la riga con `select … into` senza controllare di averla trovata. Se la riga non c'è (per esempio è già stata eliminata da un altro dispositivo o con un doppio tap), le variabili restano NULL e `total_balance` o `total_wallet` diventano NULL. Basta aggiungere `if not found then raise exception …` dopo la `select`.
+
 ## Sicurezza
 
 | # | Problema | Dove | Cosa fare |
 |---|---|---|---|
 | S1 | **Password per app Gmail** di `smartwallet.app.help@gmail.com` in chiaro (dentro un blocco commentato, ma presente nella storia git) | [reset_password_screen.dart:48](../frontend/mobile/lib/screens/auth/reset_password_screen.dart#L48) | **Revocarla subito** dall'account Google e togliere il blocco. Se il repo è o è stato pubblico, considerarla compromessa. |
-| S2 | Supabase anon key nel codice (app e web app) | [main.dart:16-19](../frontend/mobile/lib/main.dart#L16-L19), `supabase-client.js` | La anon key è pensata per essere pubblica, ma allora **le RLS sono l'unica difesa**: verificarle (checklist in [BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). Per comodità, spostarla in `--dart-define`. |
+| S2 | Supabase anon key nel codice (app e web app) | [main.dart:16-19](../frontend/mobile/lib/main.dart#L16-L19), `supabase-client.js` | La anon key è pensata per essere pubblica, quindi **le RLS sono l'unica difesa**. ✅ Verificate il 17/12/2026: RLS attive su tutte le tabelle, con policy limitate al proprietario ([BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). Per comodità la chiave si può spostare in `--dart-define`. |
 | S3 | Email personale scritta nella UI | [change_password_screen.dart:100](../frontend/mobile/lib/screens/settings/account/change_password_screen.dart#L100) | Sostituirla con l'email della sessione |
 | S4 | Build di release firmata con la chiave di debug | `android/app/build.gradle` | Configurare un keystore di release fuori dal repo |
 | S5 | `FlutterDownloader.initialize(debug: true)` | `main.dart:22` | Il TODO nel codice dice di toglierlo prima della build |

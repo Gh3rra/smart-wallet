@@ -1,121 +1,164 @@
-# Backend Supabase (ricostruito dal codice)
+# Backend Supabase
 
-Lo schema SQL, le policy RLS, i trigger e le funzioni RPC **non sono versionati** in questo repository. Questo documento li ricostruisce da come l'app li usa. Tipi e vincoli sono **dedotti**: vanno confermati sul progetto reale.
+Il 17/12/2026 lo schema è stato **verificato sul progetto**, leggendo il catalogo con le query in fondo a questo documento.
+- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database.
+- Le colonne sono descritte qui sotto.
+- **Non sono stati letti:** chiavi primarie ed esterne, vincoli di unicità, la definizione dell'enum `public.type` (dall'uso: `entrata`, `uscita`), i permessi delle funzioni e le impostazioni di Auth.
 
-- Progetto: `vnedtoqwbeifzbwscpxn.supabase.co` (URL in [main.dart](../frontend/mobile/lib/main.dart) e in [supabase-client.js](../frontend/change-password/src/supabase-client.js))
-- Il client usa solo la **anon key**: ogni accesso ai dati passa dalle policy RLS.
-
-## Recuperare lo schema reale (da fare per primo)
-
-Se il progetto Supabase esiste ancora, è la fonte più affidabile e probabilmente la più aggiornata: è possibile che anche l'app attuale lo usi. Dalla dashboard: *Settings → Database* per vedere se è attivo o in pausa. Poi:
-
-```bash
-# con la Supabase CLI (serve la password del database)
-supabase link --project-ref vnedtoqwbeifzbwscpxn
-supabase db dump --schema public  -f supabase/schema.sql
-supabase db dump --schema public --data-only -f supabase/seed.sql   # facoltativo
-```
-
-Oppure, dal SQL Editor, per leggere le funzioni:
-
-```sql
-select p.proname, pg_get_functiondef(p.oid)
-from pg_proc p
-where p.pronamespace = 'public'::regnamespace;
-```
-
-Conviene salvare il risultato in `supabase/` nel repository.
+Altre informazioni di base:
+- Progetto: `vnedtoqwbeifzbwscpxn.supabase.co` (URL in [main.dart](../frontend/mobile/lib/main.dart) e in [supabase-client.js](../frontend/change-password/src/supabase-client.js)).
+- Il client usa solo la **anon key**, quindi ogni accesso ai dati passa dalle policy RLS.
+- Le modifiche al database si fanno su Supabase, non da questo repository. Dopo ogni modifica va aggiornato `estratto_schema.sql`, rilanciando le query.
 
 ## Tabelle
 
+Le date sono tutte `timestamp without time zone`. `user_id` ha come default `auth.uid()`, quindi l'app non lo passa quasi mai.
+
 ### `users`
-Una riga per utente, con `id` uguale a `auth.users.id`.
 
-| Colonna | Tipo dedotto | Uso |
+| Colonna | Tipo | Note |
 |---|---|---|
-| `id` | uuid, PK | `Db.userId` = `auth.currentSession.user.id` |
-| `name`, `surname` | text | dai metadata della registrazione; modificabili con `update` |
-| `total_balance` | numeric | bilancio da transazioni, mostrato in grande nella home |
-| `total_wallet` | numeric | somma dei portafogli |
-| `dark_theme` | boolean | preferenza del tema |
-| `caps_lock` | boolean | "titoli in maiuscolo" |
-| `created_at`, `updated_at` | timestamptz | |
-
-Creata con ogni probabilità da un **trigger su `auth.users`** al momento della registrazione: l'app non la inserisce mai.
+| `id` | uuid, not null | uguale a `auth.users.id` |
+| `email` | varchar | copiata da `auth.users` alla registrazione; la legge `check_user_exists` |
+| `name` | text, not null | dai metadata della registrazione (`name` o `full_name`) |
+| `surname` | text | |
+| `total_balance` | numeric, default 0 | bilancio da transazioni, mostrato in grande nella home |
+| `total_wallet` | numeric, default 0 | somma dei portafogli |
+| `dark_theme`, `caps_lock` | boolean, default false | preferenze |
+| `created_at`, `updated_at` | timestamp, default now() | |
 
 ### `wallets`
 
-| Colonna | Tipo dedotto | Uso |
+| Colonna | Tipo | Note |
 |---|---|---|
-| `id` | int/bigint, PK | |
-| `name` | text | |
-| `amount` | numeric | saldo del portafoglio |
-| `color` | int/bigint | colore ARGB a 32 bit (`Color.toARGB32()`) |
-| `order_index` | int | ordinamento nella home (non c'è UI per cambiarlo) |
-| `created_at`, `updated_at` | timestamptz | |
-| `user_id` | uuid | non letto dall'app; impostato lato server (RPC o default `auth.uid()`) |
+| `id` | bigint, not null | |
+| `name` | text, not null | |
+| `amount` | numeric, not null | saldo del portafoglio |
+| `color` | bigint, not null | colore ARGB a 32 bit |
+| `order_index` | integer | se manca lo calcola il trigger `set_wallet_order_id` (massimo dell'utente + 1) |
+| `user_id` | uuid, default auth.uid() | |
+| `created_at`, `updated_at` | timestamp, default now() | |
 
 ### `categories`
 
-| Colonna | Tipo dedotto | Uso |
+| Colonna | Tipo | Note |
 |---|---|---|
-| `id` | int/bigint, PK | |
-| `name` | text | sempre MAIUSCOLO; nomi speciali: `ALTRO`, `CREDITO`, `DEBITO` |
-| `type` | text | `'entrata'` oppure `'uscita'` |
-| `icon` | int | codepoint di un'icona `MaterialIcons` |
-| `created_at` | timestamptz | |
-| `user_id` | uuid | non passato nell'`insert`, quindi ha un default `auth.uid()` oppure c'è un trigger |
-
-C'è probabilmente un vincolo di unicità (nome, tipo, utente): la UI mostra "Esiste già una categoria con quel nome".
-
-Categorie iniziali previste ([initial_categories.dart](../frontend/mobile/lib/common/utils/initial_categories.dart), create lato server):
-
-- **Uscite:** ABBONAMENTI, ALTRO, CASA, CREDITO, DEBITO, SALUTE, SPORT, UNIVERSITÀ, USCITE, VEICOLI, VIAGGI
-- **Entrate:** ALTRO, REGALI, STIPENDIO
-
-Attenzione: nei dati dell'app attuale **DEBITO è di tipo entrata** (soldi ricevuti in prestito), mentre CREDITO è un'uscita (soldi prestati). Lo si vede negli screenshot dei grafici in [SPEC_GRAFICI.md](SPEC_GRAFICI.md). Va verificato come le crea il seeding lato server.
+| `id` | bigint, not null | |
+| `name` | text, not null | sempre MAIUSCOLO |
+| `type` | `public.type`, not null | `entrata` / `uscita` |
+| `icon` | integer, not null | codepoint di un'icona `MaterialIcons` |
+| `user_id` | uuid, default auth.uid() | |
+| `created_at` | timestamp, default now() | |
 
 ### `transactions`
 
-| Colonna | Tipo dedotto | Uso |
+| Colonna | Tipo | Note |
 |---|---|---|
-| `id` | int/bigint, PK | |
-| `title` | text | |
-| `amount` | numeric | sempre **positivo**: il segno dipende da `type` |
-| `date` | timestamptz | data scelta dall'utente |
-| `category_id` | FK → `categories.id` | |
-| `type` | text | `'entrata'` / `'uscita'` (copia del tipo della categoria) |
-| `wallet_id` | FK → `wallets.id`, nullable | dedotto da `p_wallet_id`; **il modello Dart non lo legge** |
-| `created_at`, `updated_at` | timestamptz | |
-| `user_id` | uuid | passato esplicitamente solo nell'import |
+| `id` | bigint, not null | |
+| `title` | text, not null | |
+| `amount` | numeric, not null | sempre **positivo**: il segno dipende da `type` |
+| `type` | `public.type`, not null | copia del tipo della categoria |
+| `category_id` | bigint | |
+| `date` | timestamp, not null | data scelta dall'utente, senza fuso orario |
+| `user_id` | uuid, default auth.uid() | |
+| `created_at`, `updated_at` | timestamp, default now() | |
 
-## Funzioni RPC
+**Non c'è una colonna `wallet_id`:** la transazione non ricorda il portafoglio da cui è uscita. È una scelta voluta, perché il portafoglio si può eliminare prima della transazione. L'effetto e la proposta per gestirlo sono in B8 di [STATO_FUNZIONALITA.md](STATO_FUNZIONALITA.md).
 
-| Funzione | Parametri | Effetto atteso |
+## Registrazione
+
+Alla creazione di un utente in `auth.users`, il trigger `on_auth_user_created` esegue `handle_new_user()` (`security definer`, `search_path` vuoto). La funzione crea:
+- la riga in `users`, con email, nome e cognome presi dai metadata;
+- 14 categorie:
+  - **uscite:** ABBONAMENTI, ALTRO, CASA, CREDITO, SALUTE, SPORT, UNIVERSITÀ, USCITE, VEICOLI, VIAGGI;
+  - **entrate:** ALTRO, DEBITO, REGALI, STIPENDIO;
+- il portafoglio "Contanti", con importo 0.
+
+Quindi **DEBITO è un'entrata** (soldi ricevuti in prestito) e **CREDITO un'uscita** (soldi prestati). [initial_categories.dart](../frontend/mobile/lib/common/utils/initial_categories.dart) è superato, perché mette DEBITO tra le uscite, e non è usato: `db.dart` lo importa e basta.
+
+## RLS e policy
+
+RLS attiva su tutte e quattro le tabelle (non forzata: il proprietario delle tabelle e il service role la saltano, come di norma). Tutte le policy sono `permissive`, valgono per il ruolo `authenticated` e hanno la condizione `auth.uid() = user_id` (per `users`: `auth.uid() = id`).
+
+| Tabella | select | insert | update | delete |
+|---|---|---|---|---|
+| `users` | ✅ | ✅ | ✅ | — |
+| `wallets` | ✅ | ✅ | ✅ | ✅ |
+| `categories` | ✅ | ✅ | — | ✅ |
+| `transactions` | ✅ | ✅ | ✅ | ✅ |
+
+Cosa ne segue:
+- **Gli utenti sono isolati**, in lettura e in scrittura, anche negli stream che non filtrano per utente. Il ruolo `anon` non vede nulla.
+- **Le RPC rispettano le RLS.** Tranne le tre `security definer` (sotto), girano con i permessi di chi le chiama: con l'id di un altro utente non trovano nulla, e l'import non può scrivere con lo `user_id` di un altro, perché la policy di insert lo blocca.
+- **"I saldi solo tramite RPC" è una convenzione, non un vincolo.** Le policy di update permettono a un utente di cambiare a mano i propri `total_balance`, `total_wallet` e `wallets.amount`. Riguarda solo i suoi dati, quindi non è un problema di sicurezza.
+- **Le categorie non si possono modificare**, perché manca la policy di update. L'app infatti non lo fa.
+
+## Funzioni
+
+Tutte le RPC intercettano gli errori e li rilanciano con un messaggio in italiano: in caso di errore l'intera chiamata viene annullata.
+
+| Funzione | Parametri | Cosa fa |
 |---|---|---|
-| `check_user_exists` | `p_email text` → `boolean` | Usata in fase di registrazione per dire "Email già registrata". Deve essere `security definer` per poter leggere `auth.users`. |
-| `insert_transaction_and_update_balance` | `p_title`, `p_type`, `p_amount`, `p_category_id`, `p_date` (ISO), `p_wallet_id` facoltativo | Inserisce la transazione e aggiorna `users.total_balance` e, se c'è il portafoglio, `wallets.amount` e `users.total_wallet`. |
-| `edit_transaction_and_update_balance` | `p_id`, `p_title`, `p_amount`, `p_category_id`, `p_date` | Modifica e ricalcola la differenza sui saldi. Non permette di cambiare tipo né portafoglio. |
-| `delete_transaction_and_update_balance` | `p_id` | Elimina e annulla l'effetto sui saldi. |
-| `insert_wallet` | `p_name`, `p_amount`, `p_color` | Crea il portafoglio (con `order_index`) e aggiorna `total_wallet`. |
-| `edit_wallet` | `p_id`, `p_name`, `p_amount`, `p_color` | Modifica e aggiorna `total_wallet`. |
-| `delete_wallet` | `p_id` | Elimina e aggiorna `total_wallet`. Va verificato cosa succede alle transazioni collegate. |
-| `insert_transactions_from_import` | `transactions jsonb` (array di `{title, amount, date, type, category_id, user_id}`) | Inserimento in blocco dall'Excel e aggiornamento del bilancio. |
+| `check_user_exists` | `p_email text` → boolean | `security definer`: dice se in `users` c'è quell'email. Usata in registrazione. Permette di sapere chi è registrato (S6). |
+| `insert_transaction_and_update_balance` | `p_title`, `p_type`, `p_amount`, `p_category_id` (integer), `p_date` | Inserisce la transazione e aggiorna `total_balance`. |
+| `insert_transaction_and_update_balance` | come sopra + `p_wallet_id` (integer) | Come sopra; in più aggiorna `wallets.amount` e `total_wallet`. Il portafoglio non viene salvato nella transazione (B8). |
+| `edit_transaction_and_update_balance` | `p_id`, `p_title`, `p_amount`, `p_category_id`, `p_date` | Aggiorna la transazione e applica la differenza a `total_balance`, ma non al portafoglio (B8). Il tipo non si può cambiare. |
+| `delete_transaction_and_update_balance` | `p_id` | Annulla l'effetto su `total_balance` ed elimina la transazione. Il portafoglio non viene toccato (B8). |
+| `insert_wallet` | `p_name`, `p_amount`, `p_color` | Crea il portafoglio (l'`order_index` lo assegna il trigger) e aggiunge l'importo a `total_wallet`. |
+| `edit_wallet` | `p_id`, `p_name`, `p_amount`, `p_color` | Aggiorna il portafoglio e applica la differenza a `total_wallet`. |
+| `delete_wallet` | `p_id` | Toglie l'importo da `total_wallet`, elimina il portafoglio e scala l'`order_index` dei successivi. Non ci sono transazioni collegate da aggiornare. |
+| `insert_transactions_from_import` | `transactions jsonb[]` con `{title, amount, type, category_id, date, user_id}` | Per ogni elemento: inserisce la transazione e aggiorna `total_balance`. Nessun portafoglio. Il cast a `timestamp` ignora il fuso orario della data. |
 
-## Auth
+Le funzioni `edit_`/`delete_transaction_*` e `edit_`/`delete_wallet` non controllano che la riga esista: con un id inesistente portano i totali a NULL (B9).
+
+Altre funzioni:
+- **`handle_new_user()`:** trigger della registrazione (sopra).
+- **`increment_wallet_order()`:** trigger `before insert` su `wallets`. È `security definer` senza `search_path` fisso, cosa che l'advisor di Supabase segnala; non ha bisogno di `security definer`.
+- **`sync_wallet_from_offline(wallets jsonb[])`:** non la usa nessuno, è un residuo della vecchia sincronizzazione offline. È anche rotta: confronta `id` (bigint) con `auth.uid()` (uuid) e del testo con dei numeri, quindi fallirebbe al primo uso. Si può eliminare.
+
+## Realtime
+
+Tutte e quattro le tabelle sono nella publication `supabase_realtime`, come richiedono gli stream dell'app (`.stream(primaryKey: ['id'])`).
+
+## Auth (ricostruita dal codice)
 
 - **Email e password**: `signUp` con `data: {name, surname}`. Va verificato se la conferma via email è attiva: l'app porta subito alla `MainScreen` dopo la registrazione.
 - **Google**: `google_sign_in` con due client ID OAuth (web/server e iOS, progetto Google `180600360464`), poi `signInWithIdToken(provider: google, idToken, accessToken)`. Nella dashboard il provider Google deve elencare quei client ID.
 - **Recupero password**: `resetPasswordForEmail(email, redirectTo: https://lighthearted-fairy-53bf17.netlify.app/)`. Il template dell'email "Reset password" deve produrre un link con `?token_hash={{ .TokenHash }}`, perché la web app usa `verifyOtp({token_hash, type: "recovery"})`.
 - **Cambio email**: l'app chiama `auth.admin.updateUserById`, che con la anon key **non può funzionare**. Andrebbe usato `auth.updateUser({email})`.
 
-## Realtime
+## Query per rileggere lo schema
 
-L'app usa `.stream(primaryKey: ['id'])` su `users`, `wallets`, `categories` e `transactions`. Queste tabelle devono stare nella publication `supabase_realtime`, e le policy RLS devono restringere le righe a `user_id = auth.uid()`: **gli stream non filtrano per utente**.
+Da eseguire una alla volta nel SQL Editor. Leggono solo il catalogo e nessuna riga delle tabelle.
 
-## Checklist RLS (da verificare sul progetto)
+```sql
+-- 1. RLS attive
+select c.relname as tabella, c.relrowsecurity as rls_attiva, c.relforcerowsecurity as rls_forzata
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r' order by 1;
 
-- [ ] RLS attivo su `users`, `wallets`, `categories` e `transactions`
-- [ ] policy `select` / `insert` / `update` / `delete` con `auth.uid() = user_id` (per `users`: `auth.uid() = id`)
-- [ ] le RPC `security definer` controllano `auth.uid()` al loro interno, senza fidarsi dei parametri (`insert_transactions_from_import` riceve `user_id` dal client)
-- [ ] `check_user_exists` restituisce solo un booleano: anche così permette di sapere se un'email è registrata (user enumeration)
+-- 2. Policy
+select tablename, policyname, permissive, roles, cmd, qual, with_check
+from pg_policies where schemaname = 'public' order by tablename, policyname;
+
+-- 3. Colonne
+select table_name, column_name, data_type, is_nullable, column_default
+from information_schema.columns where table_schema = 'public'
+order by table_name, ordinal_position;
+
+-- 4. Funzioni (una sola cella con tutto il testo)
+select string_agg(pg_get_functiondef(p.oid), E'\n\n' order by p.proname) as funzioni
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.prokind = 'f';
+
+-- 5. Trigger (anche su auth.users)
+select n.nspname || '.' || c.relname as tabella, t.tgname as trigger, pg_get_triggerdef(t.oid) as definizione
+from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+where not t.tgisinternal and n.nspname in ('public', 'auth') order by 1, 2;
+
+-- 6. Realtime
+select schemaname, tablename from pg_publication_tables
+where pubname = 'supabase_realtime' order by 2;
+```
+
+Per completare lo schema mancano chiavi, vincoli ed enum. Si possono ottenere con la Supabase CLI (`supabase db dump --schema public`), che però richiede la password del database.
