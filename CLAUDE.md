@@ -26,8 +26,8 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 ```bash
 cd frontend/mobile
 flutter pub get
-flutter analyze            # riferimento attuale: 0 errori, 3 warning, 19 info
-flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart test/categories_test.dart test/wallets_test.dart test/import_files_test.dart
+flutter analyze            # riferimento attuale: 0 errori, 3 warning, 18 info
+flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart test/categories_test.dart test/wallets_test.dart test/import_files_test.dart test/recurring_test.dart
 flutter run                # dispositivo o emulatore Android
 flutter build apk --release --no-tree-shake-icons   # le icone delle categorie arrivano dal DB e non sono costanti
 ```
@@ -49,9 +49,10 @@ flutter build apk --release --no-tree-shake-icons   # le icone delle categorie a
 
 ## Regole del dominio
 
-- **I saldi si modificano solo tramite RPC** (`insert_/edit_/delete_transaction_and_update_balance`, `insert_/edit_/delete_wallet`, `insert_transactions_from_import`, `edit_initial_amount`, `align_initial_amount`). Non scrivere direttamente su `transactions` o `wallets`: `users.total_balance`, `users.total_wallet` e `wallets.amount` andrebbero fuori sincrono.
+- **I saldi si modificano solo tramite RPC** (`insert_/edit_/delete_transaction_and_update_balance`, `insert_/edit_/delete_wallet`, `insert_transactions_from_import`, `edit_initial_amount`, `align_initial_amount`, `apply_recurring_transactions`). Non scrivere direttamente su `transactions` o `wallets`: `users.total_balance`, `users.total_wallet` e `wallets.amount` andrebbero fuori sincrono.
 - `amount` è **sempre positivo**; il segno dipende da `type`.
 - **Importo iniziale** (`users.initial_amount`): non è una transazione ed è già compreso nel bilancio, quindi `total_balance` = importo iniziale + entrate − uscite. Così l'APK attuale, che non conosce la colonna, vede lo stesso bilancio. Può essere negativo. Si modifica in Impostazioni → Generali; il pulsante "Annulla differenza" in Home lo sposta per pareggiare bilancio e portafogli.
+- **Transazioni ricorrenti** (`recurring_transactions`): si ripetono ogni mese, per `months` mesi o senza fine (NULL). Le transazioni le aggiunge `apply_recurring_transactions`, chiamata ogni mattina da pg_cron e dall'app (all'apertura e dopo la creazione); hanno `transactions.recurring_id`. La n-esima cade il giorno `start_date + n mesi`, e `addMonths` in `recurring_model.dart` fa lo stesso calcolo di Postgres. Le notifiche sono locali (`notifications.dart`): le programma il telefono alle 9:00, non c'è push.
 - `Type` (in `lib/common/utils/utils.dart`) vale `entrata` | `uscita`; nel DB è la stringa minuscola (`type.name`).
 - Nomi delle categorie in MAIUSCOLO. Categorie speciali: `ALTRO` (ripiego nell'import), `CREDITO` (uscita) e `DEBITO` (entrata), per la sezione crediti. I nomi sono nelle costanti `creditCategoryNames` e `protectedCategoryNames` di `utils.dart`: usare quelle.
 - Le categorie iniziali, il portafoglio "Contanti" e la riga di `users` li crea il trigger `handle_new_user` alla registrazione. `initial_categories.dart` è superato.

@@ -3,7 +3,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile/common/services/db.dart';
+import 'package:mobile/common/services/notifications.dart';
 import 'package:mobile/screens/auth/login_screen.dart';
+import 'package:mobile/screens/recurring/recurring_screen.dart';
 import 'package:mobile/screens/settings/account/account_settings_screen.dart';
 import 'package:mobile/screens/settings/category/category_settings_screen.dart';
 import 'package:mobile/screens/settings/general/general_settings_screen.dart';
@@ -27,6 +29,8 @@ class SettingsScreen extends StatelessWidget {
             child: IconButton(
                 onPressed: () async {
                   try {
+                    // Gli avvisi sono delle ricorrenti di questo account.
+                    await cancelNotifications();
                     await Db().signOut();
                     Navigator.pushAndRemoveUntil(
                         context,
@@ -136,6 +140,24 @@ class SettingsScreen extends StatelessWidget {
                             MaterialPageRoute(
                               builder: (context) =>
                                   const CategorySettingsScreen(),
+                            ));
+                      },
+                    );
+                  },
+                ),
+                SettingWidget(
+                  prefixIcon: Icons.repeat_rounded,
+                  title: "Ricorrenti",
+                  subTitle: "Spese ed entrate di ogni mese",
+                  prefixIconSize: 30,
+                  onTap: () {
+                    Future.delayed(
+                      const Duration(milliseconds: 300),
+                      () {
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const RecurringScreen(),
                             ));
                       },
                     );

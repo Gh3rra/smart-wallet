@@ -16,6 +16,9 @@ class TransactionModel {
   final DateTime createdAt;
   final DateTime updatedAt;
   final int isSynced;
+
+  /// La ricorrente da cui viene la transazione (null se inserita a mano).
+  final int? recurringId;
   TransactionModel({
     required this.id,
     required this.title,
@@ -27,6 +30,7 @@ class TransactionModel {
     required this.createdAt,
     required this.updatedAt,
     required this.isSynced,
+    this.recurringId,
   });
 
   /// amount è sempre positivo: le uscite contano in negativo.
@@ -43,6 +47,7 @@ class TransactionModel {
     DateTime? createdAt,
     DateTime? updatedAt,
     int? isSynced,
+    int? recurringId,
   }) {
     return TransactionModel(
       id: id ?? this.id,
@@ -55,6 +60,7 @@ class TransactionModel {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isSynced: isSynced ?? this.isSynced,
+      recurringId: recurringId ?? this.recurringId,
     );
   }
 
@@ -69,6 +75,7 @@ class TransactionModel {
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
       'is_synced': isSynced,
+      'recurring_id': recurringId,
     };
   }
 
@@ -85,6 +92,7 @@ class TransactionModel {
       createdAt: DateTime.parse(map['created_at']),
       updatedAt: DateTime.parse(map['updated_at']),
       isSynced: map['is_synced'] ?? 1,
+      recurringId: map['recurring_id'],
     );
   }
 
@@ -95,7 +103,7 @@ class TransactionModel {
 
   @override
   String toString() {
-    return 'TransactionModel(id: $id, title: $title, amount: $amount, date: $date, categoryId: $categoryId, category: $category, type: $type, createdAt: $createdAt, updatedAt: $updatedAt, isSynced: $isSynced)';
+    return 'TransactionModel(id: $id, title: $title, amount: $amount, date: $date, categoryId: $categoryId, category: $category, type: $type, createdAt: $createdAt, updatedAt: $updatedAt, isSynced: $isSynced, recurringId: $recurringId)';
   }
 
   @override
@@ -111,7 +119,8 @@ class TransactionModel {
         other.type == type &&
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt &&
-        other.isSynced == isSynced;
+        other.isSynced == isSynced &&
+        other.recurringId == recurringId;
   }
 
   @override
@@ -125,6 +134,7 @@ class TransactionModel {
         type.hashCode ^
         createdAt.hashCode ^
         updatedAt.hashCode ^
-        isSynced.hashCode;
+        isSynced.hashCode ^
+        recurringId.hashCode;
   }
 }

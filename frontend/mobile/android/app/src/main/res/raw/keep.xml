@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'icona delle notifiche è citata solo dal codice Dart: senza questo file
+     lo shrink della release la toglierebbe e le notifiche non comparirebbero. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />

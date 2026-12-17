@@ -2,9 +2,12 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile/common/services/db.dart';
+import 'package:mobile/common/services/notifications.dart';
 import 'package:mobile/model/category_model.dart';
+import 'package:mobile/model/recurring_model.dart';
 import 'package:mobile/model/transaction_model.dart';
 import 'package:mobile/model/wallet_model.dart';
 import 'package:mobile/theme/theme_manager.dart';
@@ -30,10 +33,13 @@ class _StepWidgetState extends State<StepWidget> {
   bool amountError = false;
   bool titleError = false;
   bool categoryError = false;
+  bool repeat = false;
+  bool forever = false;
   Type? type;
   final TextEditingController amountController = TextEditingController();
   final TextEditingController titleController = TextEditingController();
-  final TextEditingController dateController = TextEditingController();
+  final TextEditingController monthsController =
+      TextEditingController(text: "12");
   DateTime selectedDate = DateTime.now();
   CategoryModel? category;
   WalletModel? wallet;
@@ -51,7 +57,6 @@ class _StepWidgetState extends State<StepWidget> {
   void initState() {
     super.initState();
     setWalletList();
-    dateController.text = DateFormat("dd/MM/yyyy").format(selectedDate);
   }
 
   validateAmount() {
@@ -92,6 +97,48 @@ class _StepWidgetState extends State<StepWidget> {
       categoryError = true;
     });
     return false;
+  }
+
+  /// null vuol dire senza fine.
+  int? get months => forever ? null : int.tryParse(monthsController.text);
+
+  bool get monthsValid => !repeat || forever || (months ?? 0) > 0;
+
+  pickDate() async {
+    final colors = Theme.of(context).colorScheme;
+    DateTime? tempDate = await showDatePicker(
+        initialDate: selectedDate,
+        context: context,
+        initialEntryMode: DatePickerEntryMode.calendar,
+        keyboardType: TextInputType.datetime,
+        builder: (context, child) => Theme(
+            data: ThemeData(
+                colorScheme: ColorScheme(
+                    brightness: Theme.of(context).brightness,
+                    primary: colors.onPrimary,
+                    onPrimary: colors.primary,
+                    secondary: colors.secondary,
+                    onSecondary: colors.onSecondary,
+                    error: colors.error,
+                    onError: colors.onError,
+                    surface: colors.secondary,
+                    onSurface: colors.onSurface)),
+            child: child!),
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2100),
+        helpText: "",
+        locale: const Locale('it', 'IT'));
+    if (tempDate != null) {
+      setState(() {
+        selectedDate = tempDate;
+      });
+    }
+  }
+
+  String get repeatSummary {
+    if (!repeat) return "No";
+    if (months == null) return "Ogni mese, senza fine";
+    return "Ogni mese, per $months ${months == 1 ? "mese" : "mesi"}";
   }
 
   setCategoryList() async {
@@ -168,14 +215,27 @@ class _StepWidgetState extends State<StepWidget> {
     setState(() {
       isLoading = true;
     });
-    print("wallet id è ${wallet?.id}");
-    await Db().insertTransaction(
-        title: titleController.text,
-        type: type!,
-        amount: formatDoubleFromString(amountController.text),
-        categoryId: category!.id,
-        date: selectedDate,
-        walletId: wallet?.id);
+    if (repeat) {
+      await Db().insertRecurring(
+          title: titleController.text,
+          type: type!,
+          amount: formatDoubleFromString(amountController.text),
+          categoryId: category!.id,
+          startDate: selectedDate,
+          walletId: wallet?.id,
+          months: months);
+      // Le date fino a oggi compaiono subito, senza aspettare il job.
+      await Db().applyRecurringTransactions();
+      await askNotificationPermission();
+    } else {
+      await Db().insertTransaction(
+          title: titleController.text,
+          type: type!,
+          amount: formatDoubleFromString(amountController.text),
+          categoryId: category!.id,
+          date: selectedDate,
+          walletId: wallet?.id);
+    }
     Navigator.pop(context);
     setState(() {
       isLoading = false;
@@ -442,62 +502,17 @@ class _StepWidgetState extends State<StepWidget> {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: MyTextField(
-                    controller: dateController,
-                    onTap: () async {
-                      DateTime? tempDate = await showDatePicker(
-                          initialDate: selectedDate,
-                          context: context,
-                          initialEntryMode: DatePickerEntryMode.calendar,
-                          keyboardType: TextInputType.datetime,
-                          builder: (context, child) => Theme(
-                              data: ThemeData(
-                                  colorScheme: ColorScheme(
-                                      brightness: Theme.of(context).brightness,
-                                      primary: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimary,
-                                      onPrimary:
-                                          Theme.of(context).colorScheme.primary,
-                                      secondary: Theme.of(context)
-                                          .colorScheme
-                                          .secondary,
-                                      onSecondary: Theme.of(context)
-                                          .colorScheme
-                                          .onSecondary,
-                                      error:
-                                          Theme.of(context).colorScheme.error,
-                                      onError:
-                                          Theme.of(context).colorScheme.onError,
-                                      surface: Theme.of(context)
-                                          .colorScheme
-                                          .secondary,
-                                      onSurface: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface)),
-                              child: child!),
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2100),
-                          helpText: "",
-                          locale: const Locale('it', 'IT'));
-                      setState(() {
-                        if (tempDate != null) {
-                          selectedDate = tempDate;
-                          dateController.text =
-                              DateFormat("dd/MM/yyyy").format(selectedDate);
-                        }
-                      });
-                    },
-                    readOnly: true,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w400),
-                    prefix: Container(
-                      padding: const EdgeInsets.only(left: 10, right: 5),
-                      child: const Icon(
-                        Icons.calendar_month_rounded,
-                        size: 27,
-                      ),
-                    ),
+                  child: _DateRepeatBox(
+                    date: selectedDate,
+                    repeat: repeat,
+                    forever: forever,
+                    monthsController: monthsController,
+                    months: months,
+                    monthsValid: monthsValid,
+                    onDatePressed: pickDate,
+                    onRepeatPressed: () => setState(() => repeat = !repeat),
+                    onForeverPressed: () => setState(() => forever = !forever),
+                    onMonthsChanged: () => setState(() {}),
                   ),
                 ),
                 const SizedBox(
@@ -524,6 +539,8 @@ class _StepWidgetState extends State<StepWidget> {
                     ),
                     MyButton(
                       onPressed: () {
+                        // L'errore è già scritto sotto il numero di mesi.
+                        if (!monthsValid) return;
                         setState(() {
                           step++;
                           if (step > stepReached) {
@@ -887,6 +904,30 @@ class _StepWidgetState extends State<StepWidget> {
                         const SizedBox(
                           height: 10,
                         ),
+                        Text.rich(TextSpan(children: [
+                          const TextSpan(
+                              text: "Ripeti: ",
+                              style: TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.w500)),
+                          TextSpan(
+                              text: repeatSummary,
+                              style: const TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.w400)),
+                        ])),
+                        const SizedBox(
+                          height: 10,
+                        ),
+                        if (repeat &&
+                            countDue(selectedDate, months, DateTime.now()) > 0)
+                          Text(
+                            "Transazioni aggiunte subito (fino a oggi): "
+                            "${countDue(selectedDate, months, DateTime.now())}",
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w400,
+                                color:
+                                    Theme.of(context).colorScheme.onTertiary),
+                          ),
                       ],
                     ),
                   ),
@@ -982,6 +1023,214 @@ class _StepWidgetState extends State<StepWidget> {
       },
       currentStep: step,
       steps: steps,
+    );
+  }
+}
+
+/// Riquadro dello step "Data": la data e, con l'icona a destra, la
+/// ripetizione ogni mese. Lo stato resta in _StepWidgetState, che lo usa anche
+/// nel riepilogo e nell'invio.
+class _DateRepeatBox extends StatelessWidget {
+  const _DateRepeatBox({
+    required this.date,
+    required this.repeat,
+    required this.forever,
+    required this.monthsController,
+    required this.months,
+    required this.monthsValid,
+    required this.onDatePressed,
+    required this.onRepeatPressed,
+    required this.onForeverPressed,
+    required this.onMonthsChanged,
+  });
+
+  final DateTime date;
+  final bool repeat;
+  final bool forever;
+  final TextEditingController monthsController;
+  final int? months;
+  final bool monthsValid;
+  final VoidCallback onDatePressed;
+  final VoidCallback onRepeatPressed;
+  final VoidCallback onForeverPressed;
+  final VoidCallback onMonthsChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.tertiary,
+      borderRadius: BorderRadius.circular(15),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: onDatePressed,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 10, 10, 10),
+              child: Row(
+                children: [
+                  // Colore esplicito: il tema chiaro dichiara Brightness.dark,
+                  // quindi l'icona di default sarebbe bianca.
+                  Icon(Icons.calendar_month_rounded,
+                      size: 27, color: colors.onSurface),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(DateFormat("dd/MM/yyyy").format(date),
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w400)),
+                        if (repeat)
+                          Text("e poi ogni mese",
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onPrimary)),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onRepeatPressed,
+                    tooltip: "Ripeti ogni mese",
+                    isSelected: repeat,
+                    style: IconButton.styleFrom(
+                      fixedSize: const Size(44, 44),
+                      backgroundColor:
+                          repeat ? colors.onPrimary : colors.secondary,
+                      foregroundColor:
+                          repeat ? colors.primary : colors.onSurface,
+                    ),
+                    icon: const Icon(Icons.repeat_rounded, size: 22),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (repeat) ...[
+            Divider(
+                height: 1,
+                indent: 15,
+                endIndent: 15,
+                color: colors.onTertiary.withValues(alpha: 0.3)),
+            _MonthsRow(
+              forever: forever,
+              monthsController: monthsController,
+              onForeverPressed: onForeverPressed,
+              onMonthsChanged: onMonthsChanged,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(15, 5, 15, 15),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  monthsValid
+                      ? repeatPreview(date, months, DateTime.now())
+                      : "Inserisci un numero di mesi",
+                  style: TextStyle(
+                      fontSize: 13,
+                      color:
+                          monthsValid ? colors.onTertiary : colors.onSecondary),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Per [12] mesi ☐ Senza fine": con "Senza fine" il numero non conta.
+class _MonthsRow extends StatelessWidget {
+  const _MonthsRow({
+    required this.forever,
+    required this.monthsController,
+    required this.onForeverPressed,
+    required this.onMonthsChanged,
+  });
+
+  final bool forever;
+  final TextEditingController monthsController;
+  final VoidCallback onForeverPressed;
+  final VoidCallback onMonthsChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final border = OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(15, 10, 5, 0),
+      child: Row(
+        children: [
+          Opacity(
+            opacity: forever ? 0.35 : 1,
+            child: Row(
+              children: [
+                const Text("Per", style: TextStyle(fontSize: 15)),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 52,
+                  child: TextField(
+                    controller: monthsController,
+                    enabled: !forever,
+                    onChanged: (_) => onMonthsChanged(),
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(3),
+                    ],
+                    textAlign: TextAlign.center,
+                    cursorColor: colors.onSurface,
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w600),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: colors.secondary,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      border: border,
+                      // Il tema chiaro ha un bordo sottolineato per il focus.
+                      focusedBorder: border,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text("mesi", style: TextStyle(fontSize: 15)),
+              ],
+            ),
+          ),
+          const Spacer(),
+          InkWell(
+            onTap: onForeverPressed,
+            borderRadius: BorderRadius.circular(22),
+            child: Padding(
+              // Checkbox compatta, per stare nella riga anche sui telefoni
+              // stretti; l'area da toccare è tutto il pulsante.
+              padding: const EdgeInsets.fromLTRB(4, 6, 10, 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    value: forever,
+                    onChanged: (_) => onForeverPressed(),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    activeColor: colors.onPrimary,
+                    checkColor: colors.primary,
+                    side: BorderSide(color: colors.onTertiary, width: 2),
+                  ),
+                  const Text("Senza fine",
+                      style: TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w500)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

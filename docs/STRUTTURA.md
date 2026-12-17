@@ -21,6 +21,8 @@ smart-wallet/
 ├── supabase/correzione_icona_regali.sql   correzione del bug B10 (icona di REGALI), eseguita su Supabase il 17/12/2026
 ├── supabase/importo_iniziale.sql   colonna users.initial_amount e RPC edit_/align_initial_amount, eseguita su Supabase il 17/12/2026
 ├── supabase/sposta_importo_iniziale.sql   trasforma una transazione "importo iniziale" in users.initial_amount, una alla volta
+├── supabase/transazioni_ricorrenti.sql   tabella recurring_transactions, transactions.recurring_id, RPC apply_recurring_transactions, eseguita su Supabase il 17/12/2026
+├── supabase/transazioni_ricorrenti_cron.sql   job pg_cron di ogni mattina per le ricorrenti, eseguita su Supabase il 17/12/2026
 ├── tools/app/ui.py             comandi adb per pilotare l'app sull'emulatore (vedi COLLAUDO.md)
 ├── .vscode/settings.json       solo l'impostazione Java "interactive"
 └── frontend/
@@ -44,7 +46,10 @@ mobile/
 │   └── download/               esempio.xlsx e how_to_import_transactions.pdf (guida all'import)
 ├── android/                    progetto Gradle (Groovy DSL): AGP 8.11.1, Kotlin 2.2.20, Gradle 8.14, compileSdk 36
 │   ├── app/build.gradle        applicationId com.smartwallet.mobile; versione da pubspec (1.1.0+3); release firmata con la chiave DEBUG, la stessa dell'APK attuale (S4)
-│   ├── app/src/main/AndroidManifest.xml  permessi (internet, notifiche non usate), predictive back attivo
+│   ├── app/src/main/AndroidManifest.xml  permessi (internet, notifiche), receiver delle notifiche programmate, predictive back attivo
+│   ├── app/src/main/res/drawable/ic_notification.xml  icona piccola delle notifiche
+│   ├── app/src/main/res/raw/keep.xml   salva ic_notification dallo shrink della release
+│   ├── app/proguard-rules.pro  regole di Gson per le notifiche programmate in release
 │   ├── app/google-services.json ⚰️ package com.example.smart_wallet (non combacia; il plugin gms non è applicato)
 │   └── build/reports/…         ⚠️ report di build finito per errore nel commit
 ├── ios/ macos/ linux/ windows/ web/   scaffolding standard di Flutter, mai personalizzato
@@ -56,6 +61,7 @@ mobile/
 │   ├── categories_test.dart    cestino nascosto per ALTRO, CREDITO e DEBITO (B4)
 │   ├── wallets_test.dart       colore casuale dei portafogli (B6)
 │   ├── import_files_test.dart  salvataggio di istruzioni ed esempio dal dialog di import (B7)
+│   ├── recurring_test.dart     ricorrenti: date come Postgres (31 → 28/02 → 31/03), riepilogo, notifiche, card dell'elenco
 │   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1), giorni, mesi e barra dei mesi (B2), con la pill sul mese visibile
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce
 └── lib/                        codice sorgente (vedi sotto)
@@ -65,7 +71,7 @@ mobile/
 
 ```
 lib/
-├── main.dart                         avvio: Supabase, refresh rate, downloader, tema, AuthGate
+├── main.dart                         avvio: Supabase, refresh rate, notifiche, tema, AuthGate
 ├── prova.dart                        ⚰️ schermata di prova, tutta commentata
 ├── da fare.txt                       TODO dell'autore (date scroll, grafici, colori dei portafogli)
 │
@@ -73,7 +79,8 @@ lib/
 │   ├── user_model.dart               id, name, surname, total_balance, total_wallet, dark_theme, caps_lock, …
 │   ├── wallet_model.dart             id, name, amount, color (ARGB int), order_index, …
 │   ├── category_model.dart           id, name, type (entrata/uscita), icon (codepoint di MaterialIcons), …
-│   └── transaction_model.dart        id, title, amount, date, category_id, category (annidata), type, …
+│   ├── transaction_model.dart        id, title, amount, date, category_id, category (annidata), type, recurring_id, …
+│   └── recurring_model.dart          ricorrente: start_date, months, generated; date, riepilogo e notifiche (funzioni pure)
 │
 ├── provider/
 │   └── user_provider.dart            ⚰️ ChangeNotifier vuoto, mai registrato
@@ -85,6 +92,7 @@ lib/
 ├── common/
 │   ├── services/
 │   │   ├── db.dart                   ★ unico livello dati: auth, query, stream, RPC, import Excel, preferenze
+│   │   ├── notifications.dart        notifiche locali delle ricorrenti: init, permesso, programmazione alle 9:00
 │   │   ├── local_storage_service.dart       ⚰️ inizializzazione SQLite (commentata)
 │   │   ├── users_local_storage.dart         ⚰️
 │   │   ├── wallets_local_storage.dart       ⚰️
@@ -103,7 +111,7 @@ lib/
 │       ├── add_wallet_widget.dart    dialog: nome, importo iniziale, colore (flutter_colorpicker)
 │       ├── wallet_edit_widget.dart   dialog: modifica ed eliminazione del portafoglio
 │       ├── transaction_card.dart     riga di una transazione (+/− importo, icona categoria); il tap apre il dettaglio
-│       ├── transaction_detail_screen.dart  dettaglio, con i pulsanti Modifica ed Elimina
+│       ├── transaction_detail_screen.dart  dettaglio, con i pulsanti Modifica ed Elimina e la riga "Transazione ricorrente"
 │       ├── category_icon.dart        icona della categoria a partire dal codepoint
 │       ├── category_widget.dart      riga della categoria, eliminabile (tranne ALTRO/CREDITO/DEBITO)
 │       └── loading_import_widget.dart  dialog di import: scelta del .xlsx, avanzamento; saveAsset salva esempio e guida con "Salva con nome"
@@ -119,7 +127,7 @@ lib/
     │   └── reset_password_screen.dart      "controlla l'email" con reinvio ogni 30 s (contiene un vecchio blocco SMTP commentato)
     │
     ├── main/
-    │   ├── main_screen.dart                contenitore con le 3 tab
+    │   ├── main_screen.dart                contenitore con le 3 tab; applica le ricorrenti e ne programma le notifiche
     │   └── components/bottom_bar_navigation.dart  barra Home / Grafici / Impostazioni
     │
     ├── home/
@@ -135,7 +143,7 @@ lib/
     │   ├── credit_transactions_screen.dart legge lo stream di CREDITO e DEBITO e apre transactions_screen
     │   └── components/
     │       ├── add_transaction_screen.dart Scaffold "Nuova Transazione" che contiene StepWidget
-    │       ├── step_widget.dart            ★ form a 7 step (vedi ARCHITETTURA)
+    │       ├── step_widget.dart            ★ form a 7 step; la data ha l'icona Ripeti (vedi ARCHITETTURA)
     │       ├── transaction_edit_widget.dart modifica: titolo, importo, data, categoria
     │       ├── transactions_generator.dart lista per giorno con card raggruppate
     │       ├── date_transaction_widget.dart intestazione del giorno con il totale
@@ -154,8 +162,12 @@ lib/
     │       ├── category_amount_card.dart   card di una categoria (importo, transazioni, percentuale)
     │       └── categories_amount_list.dart lista delle card
     │
+    ├── recurring/
+    │   ├── recurring_screen.dart           Impostazioni → Ricorrenti: attive e terminate
+    │   └── components/recurring_card.dart  card di una ricorrente; il tocco apre Interrompi / Elimina
+    │
     └── settings/
-        ├── settings_screen.dart            menu: Generali, Categorie, Importa/Esporta; logout con l'icona nell'app bar (voce Account commentata)
+        ├── settings_screen.dart            menu: Generali, Categorie, Ricorrenti, Importa/Esporta; logout con l'icona nell'app bar (voce Account commentata)
         ├── components/setting_widget.dart  riga di impostazione riutilizzabile
         ├── general/general_settings_screen.dart  interruttori per tema scuro e titoli maiuscolo, riga "Importo iniziale"
         ├── general/initial_amount_dialog.dart    dialog per modificare l'importo iniziale

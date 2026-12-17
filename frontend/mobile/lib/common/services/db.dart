@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:excel/excel.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mobile/common/services/categories_local_storage.dart';
 import 'package:mobile/common/services/transactions_local_storage.dart';
 import 'package:mobile/common/services/users_local_storage.dart';
@@ -13,6 +14,7 @@ import 'package:mobile/common/services/wallets_local_storage.dart';
 import 'package:mobile/common/utils/initial_categories.dart';
 import 'package:mobile/common/utils/utils.dart';
 import 'package:mobile/model/category_model.dart';
+import 'package:mobile/model/recurring_model.dart';
 import 'package:mobile/model/transaction_model.dart';
 import 'package:mobile/model/user_model.dart';
 import 'package:mobile/model/wallet_model.dart';
@@ -395,6 +397,10 @@ class Db {
     try {
       final categoryTransactions =
           await _supabase.from("transactions").select().eq("category_id", id);
+      final categoryRecurring = await _supabase
+          .from("recurring_transactions")
+          .select("id")
+          .eq("category_id", id);
 
       if (categoryTransactions.isNotEmpty) {
         await showDialog(
@@ -403,6 +409,15 @@ class Db {
             title: Text("Attenzione"),
             content: Text(
                 "Sono presenti delle transazioni per la categoria selezionata. Prima di procedere con l'eliminazione cambia la categoria delle transazioni."),
+          ),
+        );
+      } else if (categoryRecurring.isNotEmpty) {
+        await showDialog(
+          context: context,
+          builder: (context) => const AlertDialog(
+            title: Text("Attenzione"),
+            content: Text(
+                "La categoria selezionata è usata da una transazione ricorrente. Prima di procedere con l'eliminazione elimina la ricorrente da Impostazioni → Ricorrenti."),
           ),
         );
       } else {
@@ -442,6 +457,54 @@ class Db {
   /// Porta il bilancio al totale dei portafogli cambiando l'importo iniziale.
   Future<void> alignInitialAmount() async {
     await _supabase.rpc("align_initial_amount");
+  }
+
+  SupabaseStreamBuilder getRecurringStream() {
+    return _supabase
+        .from("recurring_transactions")
+        .stream(primaryKey: ["id"]).order("start_date", ascending: true);
+  }
+
+  /// Insert diretto: la ricorrente non tocca i saldi, che cambiano solo
+  /// quando applyRecurringTransactions aggiunge le transazioni.
+  Future<void> insertRecurring({
+    required String title,
+    required Type type,
+    required double amount,
+    required int categoryId,
+    required DateTime startDate,
+    int? walletId,
+    int? months,
+  }) async {
+    await _supabase.from("recurring_transactions").insert({
+      "title": title,
+      "type": type.name,
+      "amount": amount,
+      "category_id": categoryId,
+      "wallet_id": walletId,
+      "start_date": DateFormat("yyyy-MM-dd").format(startDate),
+      "months": months,
+    });
+  }
+
+  /// Aggiunge le transazioni ricorrenti scadute fino a oggi. Di solito lo fa
+  /// il job di ogni mattina su Supabase: l'app la chiama all'apertura, nel
+  /// caso il job sia saltato, e dopo aver creato una ricorrente, perché le
+  /// date già arrivate compaiano subito.
+  Future<void> applyRecurringTransactions() async {
+    await _supabase.rpc("apply_recurring_transactions");
+  }
+
+  /// Le transazioni già aggiunte restano collegate alla ricorrente.
+  Future<void> stopRecurring(RecurringModel recurring) async {
+    await _supabase
+        .from("recurring_transactions")
+        .update({"months": recurring.generated}).eq("id", recurring.id);
+  }
+
+  /// Le transazioni già aggiunte restano, ma senza il collegamento.
+  Future<void> deleteRecurring({required int id}) async {
+    await _supabase.from("recurring_transactions").delete().eq("id", id);
   }
 
   Future<void> editTransaction({

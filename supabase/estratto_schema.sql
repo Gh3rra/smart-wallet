@@ -15,10 +15,17 @@
 -- Sempre il 17/12/2026 supabase/importo_iniziale.sql ha aggiunto la colonna
 -- users.initial_amount e le funzioni align_initial_amount ed
 -- edit_initial_amount, con il testo di quel file.
+-- Ancora il 17/12/2026 supabase/transazioni_ricorrenti.sql ha aggiunto la
+-- tabella recurring_transactions (colonne e chiavi sono in quel file e in
+-- docs/BACKEND_SUPABASE.md), la colonna transactions.recurring_id, le policy
+-- e la funzione apply_recurring_transactions, qui con il testo di quel file;
+-- supabase/transazioni_ricorrenti_cron.sql ha pianificato il job pg_cron
+-- (in fondo).
 
 -- RLS
 
 alter table public.categories enable row level security;
+alter table public.recurring_transactions enable row level security;
 alter table public.transactions enable row level security;
 alter table public.users enable row level security;
 alter table public.wallets enable row level security;
@@ -35,6 +42,23 @@ create policy "Enable insert for users based on user_id" on public.categories
 
 create policy "Enable users to view their own data only" on public.categories
   as permissive for select to authenticated
+  using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy "Enable users to view their own data only" on public.recurring_transactions
+  as permissive for select to authenticated
+  using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy "Enable insert for users based on user_id" on public.recurring_transactions
+  as permissive for insert to authenticated
+  with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy "Enable users to update their own data only" on public.recurring_transactions
+  as permissive for update to authenticated
+  using ((( SELECT auth.uid() AS uid) = user_id))
+  with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy "Enable delete for users based on user_id" on public.recurring_transactions
+  as permissive for delete to authenticated
   using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Enable delete for users based on user_id" on public.transactions
@@ -98,6 +122,51 @@ begin
   set initial_amount = initial_amount + (total_wallet - total_balance),
       total_balance = total_wallet
   where id = auth.uid();
+end;
+$function$;
+
+
+create or replace function public.apply_recurring_transactions()
+returns void
+language plpgsql
+set search_path to ''
+as $function$
+declare
+  r public.recurring_transactions;
+  v_today date := (now() at time zone 'Europe/Rome')::date;
+  v_date timestamp;
+  v_signed numeric;
+begin
+  -- skip locked: se il job e l'app la chiamano insieme, una ricorrente la
+  -- elabora una sola delle due.
+  for r in
+    select * from public.recurring_transactions
+    where (months is null or generated < months)
+      and start_date + make_interval(months => generated) <= v_today
+    for update skip locked
+  loop
+    v_signed := case when r.type = 'entrata' then r.amount else -r.amount end;
+
+    -- Più giri se il job è saltato per qualche giorno.
+    loop
+      v_date := r.start_date + make_interval(months => r.generated);
+      exit when v_date > v_today or (r.months is not null and r.generated >= r.months);
+
+      insert into public.transactions (title, type, amount, category_id, date, user_id, recurring_id)
+      values (r.title, r.type, r.amount, r.category_id, v_date, r.user_id, r.id);
+
+      update public.users set total_balance = total_balance + v_signed where id = r.user_id;
+
+      if r.wallet_id is not null then
+        update public.wallets set amount = amount + v_signed where id = r.wallet_id;
+        update public.users set total_wallet = total_wallet + v_signed where id = r.user_id;
+      end if;
+
+      r.generated := r.generated + 1;
+    end loop;
+
+    update public.recurring_transactions set generated = r.generated where id = r.id;
+  end loop;
 end;
 $function$;
 
@@ -511,3 +580,12 @@ sqlerrm;
 
 end;
 $function$;
+
+
+-- Job pg_cron (supabase/transazioni_ricorrenti_cron.sql)
+
+select cron.schedule(
+  'transazioni-ricorrenti',
+  '0 5 * * *',
+  $$select public.apply_recurring_transactions()$$
+);

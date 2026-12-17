@@ -1,8 +1,9 @@
 # Backend Supabase
 
 Il 17/12/2026 lo schema è stato **verificato sul progetto**, leggendo il catalogo con le query in fondo a questo documento.
-- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql), `handle_new_user`, che ha quello di [correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql), e le due funzioni dell'importo iniziale, che hanno quello di [importo_iniziale.sql](../supabase/importo_iniziale.sql).
+- Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql), `handle_new_user`, che ha quello di [correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql), le due funzioni dell'importo iniziale, che hanno quello di [importo_iniziale.sql](../supabase/importo_iniziale.sql), e le transazioni ricorrenti (tabella, policy, funzione e job), che hanno quello di [transazioni_ricorrenti.sql](../supabase/transazioni_ricorrenti.sql) e [transazioni_ricorrenti_cron.sql](../supabase/transazioni_ricorrenti_cron.sql).
 - Le colonne sono descritte qui sotto.
+- Le transazioni ricorrenti sono state aggiunte il 17/12/2026 con [transazioni_ricorrenti.sql](../supabase/transazioni_ricorrenti.sql) e [transazioni_ricorrenti_cron.sql](../supabase/transazioni_ricorrenti_cron.sql), provati prima su PGlite. Dopo l'esecuzione, tabella e colonna nuove rispondono all'API REST.
 - **Non sono stati letti:** chiavi primarie ed esterne, vincoli di unicità, la definizione dell'enum `public.type` (dall'uso: `entrata`, `uscita`), i permessi delle funzioni e le impostazioni di Auth.
 
 Altre informazioni di base:
@@ -63,8 +64,26 @@ Le date sono tutte `timestamp without time zone`. `user_id` ha come default `aut
 | `date` | timestamp, not null | data scelta dall'utente, senza fuso orario |
 | `user_id` | uuid, default auth.uid() | |
 | `created_at`, `updated_at` | timestamp, default now() | |
+| `recurring_id` | bigint, `references recurring_transactions(id) on delete set null` | la ricorrente da cui viene la transazione; NULL se è stata inserita a mano o se la ricorrente è stata eliminata |
 
 **Non c'è una colonna `wallet_id`:** la transazione non ricorda il portafoglio da cui è uscita. È una scelta voluta, perché il portafoglio si può eliminare prima della transazione. L'effetto e la proposta per gestirlo sono in B8 di [STATO_FUNZIONALITA.md](STATO_FUNZIONALITA.md).
+
+### `recurring_transactions`
+
+Una transazione che si ripete ogni mese. La crea l'app (icona Ripeti nello step Data del form) con un insert diretto, perché da sola non tocca i saldi; le transazioni le aggiunge `apply_recurring_transactions`.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | bigint identity, primary key | |
+| `title`, `amount`, `type`, `category_id` | come in `transactions` | `amount` con `check > 0`; `category_id` not null, `references categories(id)`: una categoria usata da una ricorrente non si può eliminare |
+| `wallet_id` | bigint, `references wallets(id) on delete set null` | portafoglio da aggiornare; se viene eliminato, la ricorrente continua senza |
+| `start_date` | date, not null | data della prima transazione |
+| `months` | integer, `check >= 0` | numero di mesi; NULL = senza fine. "Interrompi" mette `months = generated` |
+| `generated` | integer, not null, default 0 | transazioni già aggiunte |
+| `user_id` | uuid, not null, default auth.uid() | |
+| `created_at` | timestamp, default now() | |
+
+La transazione numero n (contando da 0) cade il giorno `start_date + n mesi`. Postgres porta il giorno all'ultimo del mese, senza slittare: 31/01 → 28/02 → 31/03. `addMonths` in [recurring_model.dart](../frontend/mobile/lib/model/recurring_model.dart) fa lo stesso calcolo, per le notifiche e per l'elenco.
 
 ## Registrazione
 
@@ -81,7 +100,7 @@ REGALI riceve l'icona `card_giftcard` (57662) dal 17/12/2026 ([correzione_icona_
 
 ## RLS e policy
 
-RLS attiva su tutte e quattro le tabelle (non forzata: il proprietario delle tabelle e il service role la saltano, come di norma). Tutte le policy sono `permissive`, valgono per il ruolo `authenticated` e hanno la condizione `auth.uid() = user_id` (per `users`: `auth.uid() = id`).
+RLS attiva su tutte le tabelle (non forzata: il proprietario delle tabelle e il service role la saltano, come di norma). Tutte le policy sono `permissive`, valgono per il ruolo `authenticated` e hanno la condizione `auth.uid() = user_id` (per `users`: `auth.uid() = id`).
 
 | Tabella | select | insert | update | delete |
 |---|---|---|---|---|
@@ -89,6 +108,7 @@ RLS attiva su tutte e quattro le tabelle (non forzata: il proprietario delle tab
 | `wallets` | ✅ | ✅ | ✅ | ✅ |
 | `categories` | ✅ | ✅ | — | ✅ |
 | `transactions` | ✅ | ✅ | ✅ | ✅ |
+| `recurring_transactions` | ✅ | ✅ | ✅ | ✅ |
 
 Cosa ne segue:
 - **Gli utenti sono isolati**, in lettura e in scrittura, anche negli stream che non filtrano per utente. Il ruolo `anon` non vede nulla.
@@ -113,6 +133,7 @@ Tutte le RPC intercettano gli errori e li rilanciano con un messaggio in italian
 | `insert_transactions_from_import` | `transactions jsonb[]` con `{title, amount, type, category_id, date, user_id}` | Per ogni elemento: inserisce la transazione e aggiorna `total_balance`. Nessun portafoglio. Il cast a `timestamp` ignora il fuso orario della data. |
 | `edit_initial_amount` | `p_amount` (numeric) | Cambia `initial_amount` e sposta `total_balance` della stessa differenza. Con NULL dà errore. |
 | `align_initial_amount` | — | Annulla la differenza tra bilancio e portafogli: `initial_amount` += `total_wallet` − `total_balance`, poi `total_balance` = `total_wallet`. Il calcolo si fa sul database, con i valori del momento. |
+| `apply_recurring_transactions` | — | Per ogni ricorrente scaduta aggiunge le transazioni fino a oggi (ora italiana), anche più di una se il job è saltato, con `recurring_id`. Aggiorna `total_balance` e, se c'è il portafoglio, `wallets.amount` e `total_wallet`, come `insert_transaction_and_update_balance`. È `security invoker`: chiamata dall'app vede solo le ricorrenti dell'utente (RLS), chiamata da pg_cron come `postgres`, proprietario delle tabelle, le elabora tutte. `for update skip locked` evita i doppioni se job e app la chiamano insieme. |
 
 Dal 17/12/2026 ([correzione_b9.sql](../supabase/correzione_b9.sql)), `delete_transaction_and_update_balance` e `delete_wallet` con un id inesistente non fanno nulla, mentre `edit_transaction_and_update_balance` e `edit_wallet` restituiscono un errore. Prima i totali diventavano NULL (B9).
 
@@ -123,7 +144,23 @@ Altre funzioni:
 
 ## Realtime
 
-Tutte e quattro le tabelle sono nella publication `supabase_realtime`, come richiedono gli stream dell'app (`.stream(primaryKey: ['id'])`).
+Tutte le tabelle sono nella publication `supabase_realtime`, come richiedono gli stream dell'app (`.stream(primaryKey: ['id'])`): le quattro originali e, dal 17/12/2026, `recurring_transactions`.
+
+## Job pianificati (pg_cron)
+
+[transazioni_ricorrenti_cron.sql](../supabase/transazioni_ricorrenti_cron.sql) attiva l'estensione Cron (si può fare anche dalla dashboard: Integrations → Cron) e pianifica il job `transazioni-ricorrenti`, che ogni giorno alle 05:00 UTC (le 06:00 in Italia, le 07:00 con l'ora legale) esegue `select public.apply_recurring_transactions()`. Il job gira come `postgres`, quindi salta le RLS e lavora per tutti gli utenti.
+
+L'app chiama la stessa funzione all'apertura (nel caso il job sia saltato) e dopo aver creato una ricorrente. Le notifiche invece non passano dal database: le programma il telefono per le 9:00 (vedi [ARCHITETTURA.md](ARCHITETTURA.md)).
+
+Per controllare il job:
+
+```sql
+select jobid, jobname, schedule, command, active from cron.job;
+select status, return_message, start_time from cron.job_run_details
+order by start_time desc limit 5;
+```
+
+Eseguire a mano `select public.apply_recurring_transactions();` nel SQL Editor fa esattamente quello che fa il job.
 
 ## Auth (ricostruita dal codice)
 

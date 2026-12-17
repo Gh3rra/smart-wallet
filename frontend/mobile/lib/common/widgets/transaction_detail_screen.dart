@@ -7,7 +7,9 @@ import 'package:mobile/common/utils/colors.dart';
 import 'package:mobile/common/utils/utils.dart';
 import 'package:mobile/common/widgets/category_icon.dart';
 import 'package:mobile/common/widgets/my_button.dart';
+import 'package:mobile/model/recurring_model.dart';
 import 'package:mobile/model/transaction_model.dart';
+import 'package:mobile/screens/recurring/recurring_screen.dart';
 import 'package:mobile/screens/transactions/components/transaction_edit_widget.dart';
 import 'package:mobile/theme/theme_manager.dart';
 import 'package:provider/provider.dart';
@@ -289,6 +291,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                                                           .onSurface))
                                             ],
                                           )),
+                                      if (transactionTrue.recurringId != null)
+                                        _RecurringRow(
+                                            recurringId:
+                                                transactionTrue.recurringId!),
                                       const SizedBox(
                                         height: 40,
                                       ),
@@ -364,6 +370,80 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
             }
             return const SizedBox();
           }),
+    );
+  }
+}
+
+/// Riga del dettaglio per le transazioni aggiunte da una ricorrente: il tocco
+/// apre l'elenco delle ricorrenti.
+class _RecurringRow extends StatefulWidget {
+  const _RecurringRow({required this.recurringId});
+
+  final int recurringId;
+
+  @override
+  State<_RecurringRow> createState() => _RecurringRowState();
+}
+
+class _RecurringRowState extends State<_RecurringRow> {
+  late final Stream<Map<String, dynamic>?> _stream = Db()
+      .getRecurringStream()
+      .map((rows) =>
+          rows.where((row) => row["id"] == widget.recurringId).firstOrNull);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return StreamBuilder(
+      stream: _stream,
+      builder: (context, snapshot) {
+        // Se la ricorrente è stata eliminata, recurring_id torna NULL e questa
+        // riga sparisce da sola.
+        if (snapshot.data == null) return const SizedBox();
+        final recurring = RecurringModel.fromMap(snapshot.data!);
+        return Padding(
+          padding: const EdgeInsets.only(top: 15),
+          child: Material(
+            color: colors.tertiary,
+            borderRadius: BorderRadius.circular(15),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(15),
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => const RecurringScreen())),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                child: Row(
+                  children: [
+                    Icon(Icons.repeat_rounded, color: colors.onSurface),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("Transazione ricorrente",
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.onSurface)),
+                          Text(recurring.description,
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.onTertiary)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: colors.onSurface),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

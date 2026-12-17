@@ -56,4 +56,9 @@ Se l'emulatore viene azzerato, bisogna ripetere il login. I dati invece restano 
 - Gli elementi senza testo (le barre dei grafici e le icone della barra in basso) non compaiono in `ui.py elementi`. L'agente li tocca con le coordinate prese dallo screenshot. Aggiungere un `semanticLabel` a quelle icone e un `Semantics` alle barre renderebbe le prove più affidabili, e servirebbe anche a TalkBack.
 - `ui.py scrivi` non sa scrivere le lettere accentate né il simbolo €: è un limite di `adb shell input text`.
 - Mentre gira un'animazione, `uiautomator dump` può fallire con "could not get idle state". L'agente aspetta e riprova.
+- Le notifiche delle ricorrenti arrivano alle 9:00, quindi nella prova non si vedono: si controlla che siano programmate. `dumpsys alarm` elenca anche gli allarmi già annullati (`Reason=alarm_cancelled`), quindi per contare solo quelli in attesa serve:
+  ```bash
+  "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" -e shell dumpsys alarm | grep -c "^      tag=\*walarm\*:com.smartwallet.mobile"
+  ```
+  L'emulatore è in GMT: le 9:00 di Roma compaiono come 08:00 d'inverno e 07:00 d'estate.
 - Le prove non sono ripetibili come un test automatico: servono a vedere l'app vera. I test automatici restano quelli in `frontend/mobile/test/`.

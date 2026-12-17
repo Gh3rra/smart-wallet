@@ -23,6 +23,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Home | Ultime 3 transazioni | ✅ | |
 | Home | Ultimi crediti e debiti | ✅ | Usa le categorie `CREDITO`/`DEBITO`, che non si possono eliminare (B4 corretto) |
 | Transazioni | **Form a step** di inserimento | ✅ | 7 step; il portafoglio è facoltativo |
+| Transazioni | **Ricorrenti** (ogni mese, per N mesi o senza fine) | ✅ | Icona Ripeti nello step Data del form, con "Per N mesi" o "Senza fine" e l'anteprima delle date; elenco in Impostazioni → Ricorrenti con Interrompi ed Elimina; riga "Transazione ricorrente" nel dettaglio. Le transazioni le aggiunge pg_cron ogni mattina (e l'app all'apertura). Coperte da `test/recurring_test.dart`, SQL provato su PGlite ed eseguito su Supabase il 17/12/2026 ([transazioni_ricorrenti.sql](../supabase/transazioni_ricorrenti.sql)). Collaudo sull'emulatore del 17/12/2026: creazione con date passate e senza fine, saldi, nessun doppione alla riapertura, dettaglio, Interrompi, Elimina e allarmi programmati sono ok. Il secondo collaudo, dello stesso giorno, ha provato lo step Data con l'icona Ripeti: validazione dei mesi, "Senza fine", anteprima, invio con 2 date passate, transazione normale e temi; dopo ha corretto l'icona del calendario, bianca nel tema chiaro. Non sono ancora stati visti la notifica vera alle 9:00 e il primo giro del job |
 | Transazioni | Lista raggruppata per giorno | ✅ | Totale del giorno con il segno (B1 corretto) |
 | Transazioni | Barra dei mesi per saltare nella lista | ✅ | B2 corretto: compare scorrendo, se ci sono almeno due mesi. Una pill evidenzia il mese che si sta guardando e la barra scorre da sola per tenerla in vista |
 | Transazioni | Ricerca | ❌ | Il campo "Cerca" non ha logica |
@@ -40,7 +41,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Account | Cambio email | ⚰️❌ | Usa `auth.admin.updateUserById`, che richiede la service role key; la schermata OTP è incompleta |
 | Account | Elimina account | ⚰️❌ | Riporterebbe solo al login: non cancella nulla e non fa nemmeno il logout |
 | Offline | Cache locale SQLite | ⚰️ | Tutta commentata |
-| Notifiche | — | ⚰️ | `flutter_local_notifications` e i permessi Android ci sono, ma nessun codice li usa |
+| Notifiche | "SPESA AGGIUNTA" / "ENTRATA AGGIUNTA" delle ricorrenti | ✅ | Locali, programmate dal telefono alle 9:00 del giorno ([notifications.dart](../frontend/mobile/lib/common/services/notifications.dart)); non ci sono notifiche push |
 
 ## Bug noti (con causa)
 
@@ -106,7 +107,7 @@ La correzione è [supabase/correzione_b9.sql](../supabase/correzione_b9.sql), es
 - **`Db` fa tutto** e mostra perfino un `AlertDialog` (`deleteCategory` riceve un `BuildContext`).
 - **Errori ignorati**: molti `catch (e) { print(e); }`, ~30 `print` di debug ("SALVE E BENVENTUO…", "MO TI FACCIO LO SHOW").
 - **`enum Type`** in `utils.dart` nasconde `dart:core.Type`.
-- **Dipendenze inutili** in `pubspec.yaml`: `firebase_*`, `cloud_firestore`, `sqflite`, `localization`, `flutter_email_sender`, `mailer`, `flutter_local_notifications`, `material` (non usate o usate solo da codice morto).
+- **Dipendenze inutili** in `pubspec.yaml`: `firebase_*`, `cloud_firestore`, `sqflite`, `localization`, `flutter_email_sender`, `mailer`, `material` (non usate o usate solo da codice morto).
 - **Firebase residuo**: `google-services.json` con un package diverso, `firebase.json` che punta a un file inesistente, 9 file con import di Firebase o Firestore.
 - **Test solo sui grafici**: `test/graphs_data_test.dart` e `test/graphs_view_test.dart`. `test/widget_test.dart` è il template del contatore e fallirebbe.
 - **Artefatti nel commit**: `android/build/reports/problems/problems-report.html`.
