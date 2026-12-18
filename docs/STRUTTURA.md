@@ -145,9 +145,9 @@ lib/
     │       ├── add_transaction_screen.dart Scaffold "Nuova Transazione" che contiene StepWidget
     │       ├── step_widget.dart            ★ form a 7 step; la data ha l'icona Ripeti (vedi ARCHITETTURA)
     │       ├── transaction_edit_widget.dart modifica: titolo, importo, data, categoria
-    │       ├── transactions_generator.dart lista per giorno con card raggruppate
+    │       ├── day_section.dart            un giorno della lista (data, totale, card raggruppate); dayExtent ne calcola l'altezza
     │       ├── date_transaction_widget.dart intestazione del giorno con il totale
-    │       ├── date_scroll_transactions_widget.dart barra dei mesi: pill sul mese visibile, tocco per saltare
+    │       ├── date_scroll_transactions_widget.dart barra dei mesi: pill sul mese visibile, tocco per saltare; posizioni dei mesi calcolate (monthOffsets), non misurate
     │       ├── scrollable_title.dart       SliverAppBar con titolo che si sposta
     │       ├── search_bar_widget.dart      campo "Cerca"; il filtro è filterTransactions in transactions_screen.dart
     │       └── credits_screen.dart         ⚰️ vecchia versione Firestore, commentata

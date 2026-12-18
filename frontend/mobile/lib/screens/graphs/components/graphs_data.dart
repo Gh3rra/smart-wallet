@@ -242,6 +242,10 @@ class DayTransactions {
   final List<TransactionModel> transactions;
 
   double get total => transactions.fold(0.0, (sum, t) => sum + t.amount);
+
+  /// Entrate meno uscite, per la lista delle transazioni (B1).
+  double get signedTotal =>
+      transactions.fold(0.0, (sum, t) => sum + t.signedAmount);
 }
 
 /// Dalla più recente alla più vecchia; a parità di data, l'ultima inserita prima.
@@ -252,9 +256,14 @@ List<TransactionModel> sortByDate(List<TransactionModel> transactions) =>
       });
 
 /// "Per data": raggruppate per giorno, dal giorno più recente.
-List<DayTransactions> groupByDay(List<TransactionModel> transactions) {
+List<DayTransactions> groupByDay(List<TransactionModel> transactions) =>
+    groupSortedByDay(sortByDate(transactions));
+
+/// Raggruppa per giorno transazioni già ordinate per data, senza cambiarne
+/// l'ordine: la lista delle transazioni tiene quello dello stream, come la Home.
+List<DayTransactions> groupSortedByDay(List<TransactionModel> transactions) {
   final groups = <DayTransactions>[];
-  for (final t in sortByDate(transactions)) {
+  for (final t in transactions) {
     final day = dateOnly(t.date);
     if (groups.isEmpty || groups.last.day != day) {
       groups.add(DayTransactions(day: day, transactions: []));

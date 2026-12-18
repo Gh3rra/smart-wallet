@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/common/utils/utils.dart';
 import 'package:mobile/screens/graphs/components/graphs_data.dart'
-    show monthNames;
+    show groupByDay, groupSortedByDay, monthNames;
 import 'package:mobile/screens/transactions/components/date_scroll_transactions_widget.dart';
 import 'package:mobile/screens/transactions/components/date_transaction_widget.dart';
+import 'package:mobile/screens/transactions/components/day_section.dart';
+import 'package:mobile/screens/transactions/components/scrollable_title.dart';
 import 'package:mobile/screens/transactions/components/search_bar_widget.dart';
 import 'package:mobile/screens/transactions/transactions_screen.dart';
 import 'package:mobile/theme/theme_constants.dart';
+import 'package:mobile/theme/theme_manager.dart';
+import 'package:provider/provider.dart';
 
 import 'graphs_data_test.dart' show cat, tx;
 
@@ -41,17 +46,74 @@ void main() {
   test("giorni e mesi nell'ordine della lista, totali con il segno", () {
     final home = cat(1, "CASA", Type.uscita);
     final salary = cat(2, "STIPENDIO", Type.entrata);
-    final transactions = [
+    final days = groupSortedByDay([
       tx(1, 30, DateTime(2026, 12, 17, 10), home),
       tx(2, 100, DateTime(2026, 12, 17, 9), salary),
       tx(3, 20, DateTime(2026, 12, 2), home),
       tx(4, 5, DateTime(2026, 11, 30), home),
-    ];
-    final grouped = groupTransactions(transactions);
-    expect(grouped.keys, ["17/12/2026", "02/12/2026", "30/11/2026"]);
-    expect(grouped["17/12/2026"]!["totalAmount"], 70);
-    expect(grouped["17/12/2026"]!["transactions"], hasLength(2));
-    expect(monthsOf(transactions), [DateTime(2026, 12), DateTime(2026, 11)]);
+    ]);
+    expect(days.map((d) => d.day), [
+      DateTime(2026, 12, 17),
+      DateTime(2026, 12, 2),
+      DateTime(2026, 11, 30)
+    ]);
+    expect(days[0].signedTotal, 70);
+    expect(days[0].transactions, hasLength(2));
+
+    // Con l'intestazione da 24: il 17/12 è alto 50 + 24 + 2 card da 90,
+    // il 02/12 50 + 24 + 90.
+    final offsets = monthOffsets(days, 24);
+    expect(offsets.keys, [DateTime(2026, 12), DateTime(2026, 11)]);
+    expect(offsets[DateTime(2026, 12)], 0);
+    expect(offsets[DateTime(2026, 11)], 254 + 164);
+  });
+
+  test("nello stesso giorno resta l'ordine dello stream, come nella Home", () {
+    final home = cat(1, "CASA", Type.uscita);
+    final sameTime = DateTime(2026, 12, 17);
+    final stream = [tx(5, 10, sameTime, home), tx(9, 20, sameTime, home)];
+    final ids = groupSortedByDay(stream).single.transactions.map((t) => t.id);
+    expect(ids, [5, 9]);
+    // groupByDay invece riordina (a parità di data, id più alto prima).
+    expect(groupByDay(stream).single.transactions.map((t) => t.id), [9, 5]);
+  });
+
+  group("altezza di un giorno, per la lista lazy", () {
+    final home = cat(1, "CASA", Type.uscita);
+    final day = groupByDay([
+      tx(1, 30, DateTime(2026, 12, 17, 10), home),
+      tx(2, 12, DateTime(2026, 12, 17, 9), home),
+      tx(3, 5, DateTime(2026, 12, 17, 8), home),
+    ]).single;
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets("con il testo a $scale il giorno è alto quanto dayExtent",
+          (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(ChangeNotifierProvider(
+          create: (_) =>
+              ThemeManager(themeMode: ThemeMode.dark, capsLock: false),
+          child: MaterialApp(
+              theme: darkTheme,
+              home: Scaffold(
+                  body: SingleChildScrollView(
+                      child: DaySection(
+                          day: day,
+                          transactionsStream: const Stream.empty())))),
+        ));
+        final header = dayHeaderHeight(tester.element(find.byType(DaySection)));
+        expect(tester.getSize(find.byType(DaySection)).height,
+            dayExtent(day, header));
+        // L'intestazione è alta quanto la riga della data, come prima della
+        // lista lazy: né tagliata né con spazio in più.
+        final date = tester.renderObject<RenderParagraph>(find.descendant(
+            of: find.byType(DateTransactionWidget),
+            matching: find.text("17/12/2026")));
+        expect(date.getMaxIntrinsicHeight(double.infinity),
+            closeTo(header, 0.01));
+      });
+    }
   });
 
   group("ricerca", () {
@@ -136,36 +198,41 @@ void main() {
     final previousYear = "Dicembre ${now.year - 1}";
 
     /// Ogni mese è alto [heights] (1500 se non indicato).
+    /// Sopra i giorni c'è uno spazio alto [top], come titolo e ricerca.
     Future<ScrollController> pumpBar(WidgetTester tester, List<DateTime> months,
-        {List<double>? heights}) async {
-      final keys = {for (final m in months) m: GlobalKey()};
+        {List<double>? heights, double top = 300}) async {
+      double height(int i) => heights?[i] ?? 1500;
+      final offsets = <DateTime, double>{};
+      var offset = 0.0;
+      for (final (i, m) in months.indexed) {
+        offsets[m] = offset;
+        offset += height(i);
+      }
+      final daysKey = GlobalKey();
       final controller = ScrollController();
       await tester.pumpWidget(MaterialApp(
           theme: darkTheme,
           home: Scaffold(
               body: Stack(children: [
+            // Come TransactionsScreen: sopra la ricerca, poi i giorni in una
+            // lista lazy con le altezze note (qui un giorno per mese).
             CustomScrollView(controller: controller, slivers: [
-              SliverList(
-                  // Come TransactionsScreen: sopra la ricerca, poi i giorni
-                  // in una ListView interna (TransactionsGenerator), costruiti
-                  // anche fuori dallo schermo.
-                  delegate: SliverChildListDelegate([
-                const SizedBox(height: 300),
-                ListView(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      for (final (i, m) in months.indexed)
-                        Container(
-                            key: keys[m],
-                            height: heights?[i] ?? 1500,
-                            alignment: Alignment.topLeft,
-                            child: Text("giorno di ${m.month}/${m.year}")),
-                    ]),
-              ])),
+              SliverToBoxAdapter(child: SizedBox(height: top)),
+              SliverVariedExtentList.builder(
+                key: daysKey,
+                itemCount: months.length,
+                itemExtentBuilder: (i, _) =>
+                    i < months.length ? height(i) : null,
+                itemBuilder: (context, i) => Align(
+                    alignment: Alignment.topLeft,
+                    child:
+                        Text("giorno di ${months[i].month}/${months[i].year}")),
+              ),
             ]),
             DateScrollTransactionsWidget(
-                months: months, monthKeys: keys, scrollController: controller),
+                monthOffsets: offsets,
+                daysKey: daysKey,
+                scrollController: controller),
           ]))));
       return controller;
     }
@@ -207,6 +274,21 @@ void main() {
     final december = DateTime(now.year - 1, 12);
     final november = DateTime(now.year - 1, 11);
     final previousNovember = "Novembre ${now.year - 1}";
+
+    testWidgets("toccando il mese più recente la barra non sparisce",
+        (tester) async {
+      // Il primo giorno è a 150: il salto si ferma a 150 - 96 = 54, sotto la
+      // soglia di 100 a cui la barra compare scorrendo.
+      final controller = await pumpBar(tester, [january, december], top: 150);
+      controller.jumpTo(500);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text("Gennaio"));
+      await tester.pumpAndSettle();
+      expect(controller.offset, closeTo(54, 1));
+      expect(find.text("Gennaio"), findsOneWidget);
+      expect(highlighted(tester, "Gennaio"), isTrue);
+    });
 
     testWidgets("la pill segue il mese che si sta guardando", (tester) async {
       final controller = await pumpBar(tester, [january, december, november]);
@@ -258,6 +340,41 @@ void main() {
       expect(highlighted(tester, "Gennaio"), isTrue);
     });
 
+    final manyMonths = [
+      for (var i = 0; i < 14; i++) DateTime(now.year - 1, 12 - i)
+    ];
+    String label(DateTime m) => "${monthNames[m.month - 1]} ${m.year}";
+    String dayText(DateTime m) => "giorno di ${m.month}/${m.year}";
+
+    testWidgets("salta a un mese che la lista non ha ancora costruito",
+        (tester) async {
+      final controller = await pumpBar(tester, manyMonths);
+      controller.jumpTo(200);
+      await tester.pumpAndSettle();
+      final target = manyMonths[3];
+      // Il suo primo giorno è a 300 + 3 * 1500, lontano dallo schermo.
+      expect(find.text(dayText(target)), findsNothing);
+
+      // La pill può essere fuori dalla barra: prima la porta in vista.
+      await tester.ensureVisible(find.text(label(target)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label(target)));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text(dayText(target))).dy, closeTo(96, 1));
+      expect(highlighted(tester, label(target)), isTrue);
+    });
+
+    testWidgets("la pill è giusta anche se i mesi sopra non sono più costruiti",
+        (tester) async {
+      final controller = await pumpBar(tester, manyMonths);
+      // Il primo giorno di manyMonths[7] è appena salito sopra la barra.
+      controller.jumpTo(300 + 7 * 1500 - 96 + 10);
+      await tester.pumpAndSettle();
+      expect(find.text(dayText(manyMonths[0])), findsNothing);
+      expect(highlighted(tester, label(manyMonths[7])), isTrue);
+      expect(highlighted(tester, label(manyMonths[6])), isFalse);
+    });
+
     testWidgets("con tanti mesi la barra porta in vista la pill",
         (tester) async {
       final months = [
@@ -272,5 +389,34 @@ void main() {
       final x = tester.getCenter(find.text(oldest)).dx;
       expect(x, inInclusiveRange(0, 800));
     });
+  });
+
+  testWidgets("il titolo va al suo posto anche con uno scorrimento veloce",
+      (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(MaterialApp(
+        theme: darkTheme,
+        home: Scaffold(
+            body: CustomScrollView(controller: controller, slivers: [
+          ScrollableTitle(scrollController: controller, text: "Transazioni"),
+          const SliverToBoxAdapter(child: SizedBox(height: 3000)),
+        ]))));
+    double titleLeft() => (tester
+            .widget<FlexibleSpaceBar>(find.byType(FlexibleSpaceBar))
+            .titlePadding as EdgeInsets)
+        .left;
+
+    expect(titleLeft(), 20);
+    // Un salto solo, come i fotogrammi di un fling che saltano i primi 50.
+    controller.jumpTo(300);
+    await tester.pump();
+    expect(titleLeft(), 70);
+    controller.jumpTo(25);
+    await tester.pump();
+    expect(titleLeft(), 45);
+    controller.jumpTo(0);
+    await tester.pump();
+    expect(titleLeft(), 20);
   });
 }

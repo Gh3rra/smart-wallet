@@ -212,8 +212,8 @@ class _CategoryTransactionsScreenState
     ];
   }
 
-  // Stessa logica di TransactionsGenerator: le righe di un giorno formano
-  // un'unica card arrotondata solo in cima e in fondo.
+  // Come DaySection nella lista delle transazioni: le righe di un giorno
+  // formano un'unica card arrotondata solo in cima e in fondo.
   static EdgeInsets _rowPadding(
           {required bool isFirst, required bool isLast}) =>
       EdgeInsets.only(

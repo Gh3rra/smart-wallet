@@ -1,33 +1,10 @@
-// ignore_for_file: avoid_print
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-class ScrollableTitle extends StatefulWidget {
+class ScrollableTitle extends StatelessWidget {
   const ScrollableTitle(
       {super.key, required this.scrollController, required this.text});
   final ScrollController scrollController;
   final String text;
-
-  @override
-  State<ScrollableTitle> createState() => _ScrollableTitleState();
-}
-
-class _ScrollableTitleState extends State<ScrollableTitle> {
-  double paddingTitle = 20;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.scrollController.addListener(() {
-      if (widget.scrollController.offset < 50 &&
-          widget.scrollController.offset > 0) {
-        setState(() {
-          paddingTitle = 20 + widget.scrollController.offset;
-        });
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,16 +26,23 @@ class _ScrollableTitleState extends State<ScrollableTitle> {
                 fontWeight: FontWeight.w800,
                 color: Theme.of(context).colorScheme.onSurface),
           )),
-      flexibleSpace: FlexibleSpaceBar(
-        collapseMode: CollapseMode.none,
-        expandedTitleScale: 1.3,
-        titlePadding: EdgeInsets.only(bottom: 16, left: paddingTitle),
-        title: Text(
-          widget.text,
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 20,
-              fontWeight: FontWeight.w500),
+      // Chiudendo la barra il titolo si sposta a destra, per non finire sotto
+      // la freccia. Lo spazio si ricalcola a ogni scorrimento: uno
+      // scorrimento veloce salta i primi 50 punti in pochi fotogrammi.
+      flexibleSpace: ListenableBuilder(
+        listenable: scrollController,
+        builder: (context, _) => FlexibleSpaceBar(
+          collapseMode: CollapseMode.none,
+          expandedTitleScale: 1.3,
+          titlePadding: EdgeInsets.only(
+              bottom: 16, left: 20 + scrollController.offset.clamp(0, 50)),
+          title: Text(
+            text,
+            style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 20,
+                fontWeight: FontWeight.w500),
+          ),
         ),
       ),
     );

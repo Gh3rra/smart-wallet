@@ -1,29 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:mobile/common/services/db.dart';
 import 'package:mobile/model/transaction_model.dart';
 import 'package:mobile/screens/graphs/components/graphs_data.dart';
 import 'package:mobile/screens/transactions/components/date_scroll_transactions_widget.dart';
+import 'package:mobile/screens/transactions/components/day_section.dart';
 import 'package:mobile/screens/transactions/components/scrollable_title.dart';
 import 'package:mobile/screens/transactions/components/search_bar_widget.dart';
-import 'package:mobile/screens/transactions/components/transactions_generator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
-/// Transazioni raggruppate per giorno ("dd/MM/yyyy"), con il totale del
-/// giorno. I giorni restano nell'ordine delle transazioni.
-Map<String, Map<String, dynamic>> groupTransactions(
-    List<TransactionModel> transactions) {
-  final grouped = <String, Map<String, dynamic>>{};
-  for (final transaction in transactions) {
-    final day = DateFormat("dd/MM/yyyy").format(transaction.date);
-    final group = grouped.putIfAbsent(
-        day, () => {"transactions": <TransactionModel>[], "totalAmount": 0.0});
-    group["transactions"].add(transaction);
-    group["totalAmount"] += transaction.signedAmount;
-  }
-  return grouped;
-}
 
 /// Le transazioni che hanno [query] nel titolo o nel nome della categoria,
 /// senza distinguere maiuscole e minuscole. Con [query] vuota, tutte.
@@ -38,10 +22,19 @@ List<TransactionModel> filterTransactions(
       .toList();
 }
 
-/// I mesi delle transazioni, senza ripetizioni e nello stesso ordine.
-List<DateTime> monthsOf(List<TransactionModel> transactions) => {
-      for (final t in transactions) DateTime(t.date.year, t.date.month)
-    }.toList();
+/// Per ogni mese, nell'ordine della lista, la distanza del suo primo giorno
+/// dall'inizio della lista dei giorni. Serve alla barra dei mesi, perché i
+/// giorni lontani non sono costruiti e non si possono misurare.
+Map<DateTime, double> monthOffsets(
+    List<DayTransactions> days, double headerHeight) {
+  final offsets = <DateTime, double>{};
+  var offset = 0.0;
+  for (final day in days) {
+    offsets.putIfAbsent(DateTime(day.day.year, day.day.month), () => offset);
+    offset += dayExtent(day, headerHeight);
+  }
+  return offsets;
+}
 
 /// Lista delle transazioni per giorno, con la barra dei mesi.
 /// La usano "Transazioni" e "Crediti e Debiti".
@@ -63,14 +56,10 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> {
   final scrollController = ScrollController();
   final categoriesStream = Db().getCategoriesStream();
-
-  // Il testo della ricerca sta qui e non nella barra: scorrendo molto in
-  // basso la lista può smontare la barra, e il filtro deve restare.
   final searchController = TextEditingController();
 
-  // Chiave del primo giorno di ogni mese nella lista: la barra dei mesi la
-  // usa per saltarci. Restano le stesse a ogni aggiornamento dei dati.
-  final monthKeys = <DateTime, GlobalKey>{};
+  /// La lista dei giorni: la barra dei mesi la usa per sapere dove inizia.
+  final daysKey = GlobalKey();
 
   @override
   void dispose() {
@@ -81,6 +70,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final headerHeight = dayHeaderHeight(context);
     return Scaffold(
       body: StreamBuilder(
         stream: widget.transactionsStream,
@@ -89,16 +79,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           builder: (context, categoriesSnapshot) {
             final loading =
                 !transactionsSnapshot.hasData || !categoriesSnapshot.hasData;
-            final transactions = loading
-                ? <TransactionModel>[]
-                : filterTransactions(
+            final safeArea = MediaQuery.paddingOf(context);
+            final days = loading
+                ? <DayTransactions>[]
+                : groupSortedByDay(filterTransactions(
                     joinTransactionsWithCategories(
                         transactionsSnapshot.data!, categoriesSnapshot.data!),
-                    searchController.text);
-            final months = monthsOf(transactions);
-            for (final month in months) {
-              monthKeys.putIfAbsent(month, GlobalKey.new);
-            }
+                    searchController.text));
 
             return Stack(fit: StackFit.passthrough, children: [
               CustomScrollView(
@@ -107,33 +94,46 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 slivers: [
                   ScrollableTitle(
                       text: widget.title, scrollController: scrollController),
-                  SliverList(
-                    delegate: SliverChildListDelegate([
-                      SearchBarWidget(
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 30),
+                      child: SearchBarWidget(
                         controller: searchController,
                         onChanged: (_) => setState(() {}),
                       ),
-                      const SizedBox(height: 30),
-                      if (loading)
-                        const SizedBox()
-                      else if (transactions.isEmpty)
-                        Center(
-                            child: Text(searchController.text.trim().isEmpty
-                                ? "Nessuna transazione presente."
-                                : "Nessuna transazione trovata."))
-                      else
-                        TransactionsGenerator(
-                          transactionsStream: widget.transactionsStream,
-                          transactions: groupTransactions(transactions),
-                          monthKeys: monthKeys,
-                        ),
-                    ]),
+                    ),
+                  ),
+                  if (!loading && days.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Center(
+                          child: Text(searchController.text.trim().isEmpty
+                              ? "Nessuna transazione presente."
+                              : "Nessuna transazione trovata.")),
+                    ),
+                  // Sopra e sotto lo spazio della safe area, che la vecchia
+                  // lista aggiungeva da sola: l'aspetto resta quello di prima.
+                  SliverPadding(
+                    padding: EdgeInsets.only(
+                        top: safeArea.top, bottom: safeArea.bottom),
+                    // Costruisce solo i giorni visibili: le altezze sono note
+                    // prima, quindi la lunghezza della lista è sempre esatta.
+                    sliver: SliverVariedExtentList.builder(
+                      key: daysKey,
+                      itemCount: days.length,
+                      itemExtentBuilder: (index, _) => index < days.length
+                          ? dayExtent(days[index], headerHeight)
+                          : null,
+                      itemBuilder: (context, index) => DaySection(
+                        day: days[index],
+                        transactionsStream: widget.transactionsStream,
+                      ),
+                    ),
                   ),
                 ],
               ),
               DateScrollTransactionsWidget(
-                months: months,
-                monthKeys: monthKeys,
+                monthOffsets: monthOffsets(days, headerHeight),
+                daysKey: daysKey,
                 scrollController: scrollController,
               ),
             ]);

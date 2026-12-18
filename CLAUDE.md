@@ -26,7 +26,7 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 ```bash
 cd frontend/mobile
 flutter pub get
-flutter analyze            # riferimento attuale: 0 errori, 3 warning, 18 info
+flutter analyze            # riferimento attuale: 0 errori, 3 warning, 16 info
 flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart test/categories_test.dart test/wallets_test.dart test/import_files_test.dart test/recurring_test.dart
 flutter run                # dispositivo o emulatore Android
 flutter build apk --release --no-tree-shake-icons   # le icone delle categorie arrivano dal DB e non sono costanti
