@@ -6,11 +6,11 @@ Istruzioni per Claude Code su questo repository. Rispondere e documentare **in i
 
 Smart Wallet: app Flutter (Android) per gestire a mano entrate e uscite, con portafogli, categorie, grafici e un form a step per l'inserimento.
 
-**Questo repo è uno snapshot vecchio** (codice di gennaio 2025, più un allineamento delle versioni a ottobre 2026). L'app in uso oggi è più recente e il suo sorgente è andato perso: ne esiste solo l'APK (`docs/smart-wallet.apk`, ignorato da git). **Decisione ancora aperta:** ricostruire partendo dal reverse engineering dell'APK oppure reimplementare da qui le funzionalità mancanti. Non dare per scontata nessuna delle due strade.
+**Il repo è partito da uno snapshot vecchio** (codice di gennaio 2025, più un allineamento delle versioni a ottobre 2026) dell'app che era in uso. Il sorgente di quella versione è andato perso: ne resta solo l'APK 1.0.0 (`docs/smart-wallet.apk`, ignorato da git). **Strada seguita da dicembre 2026:** le funzionalità mancanti si reimplementano qui, e gli APK si compilano da questo repository a partire dalla 1.1.0. Sono firmati con la stessa chiave dell'APK originale, quindi si installano come aggiornamento (S4). L'APK originale resta il riferimento per capire cosa faceva l'app.
 
 Fatti verificati sull'APK ([docs/ANALISI_APK.md](docs/ANALISI_APK.md)): è Flutter, stesso package, **stesso progetto Supabase e stesse 8 RPC**. Le differenze stanno soprattutto nei grafici (aggregazioni per settimana, mese e anno, importi per categoria, schermata delle transazioni di una categoria ordinabile per data o importo), in `color_list.dart` e nel dialog delle categorie unificato.
 
-I grafici sono stati reimplementati da qui seguendo `docs/SPEC_GRAFICI.md` (branch `feat/grafici`, logica in `lib/screens/graphs/components/graphs_data.dart`). Questo vale solo per i grafici: per il resto la decisione resta aperta.
+Delle differenze con l'APK originale, sono già stati reimplementati i grafici, seguendo `docs/SPEC_GRAFICI.md` (logica in `lib/screens/graphs/components/graphs_data.dart`). Mancano ancora i colori dei portafogli di `color_list.dart` e il dialog delle categorie unificato.
 
 Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 - [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md): livelli, flussi, form a step, tema
@@ -27,7 +27,7 @@ Documentazione dettagliata (da tenere aggiornata quando si cambia qualcosa):
 cd frontend/mobile
 flutter pub get
 flutter analyze            # riferimento attuale: 0 errori, 3 warning, 16 info
-flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart test/categories_test.dart test/wallets_test.dart test/import_files_test.dart test/recurring_test.dart
+flutter test test/graphs_data_test.dart test/graphs_view_test.dart test/initial_amount_test.dart test/transactions_test.dart test/categories_test.dart test/wallets_test.dart test/import_files_test.dart test/recurring_test.dart test/signup_test.dart
 flutter run                # dispositivo o emulatore Android
 flutter build apk --release --no-tree-shake-icons   # le icone delle categorie arrivano dal DB e non sono costanti
 ```

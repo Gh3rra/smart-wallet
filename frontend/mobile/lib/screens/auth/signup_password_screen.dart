@@ -1,7 +1,6 @@
-// ignore_for_file: use_build_context_synchronously, avoid_print
-
 import 'package:flutter/material.dart';
 import 'package:mobile/common/services/db.dart';
+import 'package:mobile/common/widgets/custom_snack_bar.dart';
 import 'package:mobile/common/widgets/my_button.dart';
 import 'package:mobile/common/widgets/my_text_field.dart';
 import 'package:mobile/screens/main/main_screen.dart';
@@ -32,11 +31,24 @@ class _SignUpPasswordScreenState extends State<SignUpPasswordScreen> {
   bool containsLowerChar = false;
   bool passwordLength = false;
 
-  validatePassword() {
-    if (containsNumber && containsLowerChar && containsUpperChar) {
-      return true;
-    }
-    return false;
+  @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(checkingPassword);
+  }
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  bool validatePassword() {
+    return passwordLength &&
+        containsNumber &&
+        containsLowerChar &&
+        containsUpperChar;
   }
 
   validateConfirmPassword() {
@@ -50,53 +62,34 @@ class _SignUpPasswordScreenState extends State<SignUpPasswordScreen> {
 
   submit() async {
     setState(() {
-      isLoading = true;
+      isErrorPassword = !validatePassword();
+      isErrorConfirmPassword = !validateConfirmPassword();
     });
-    if (validatePassword()) {
-      if (validateConfirmPassword()) {
-        try {
-          await Db().signUpWithEmailAndPassword(
-              name: widget.name,
-              surname: widget.surname,
-              email: widget.email,
-              password: _passwordController.text);
+    if (isErrorPassword || isErrorConfirmPassword) return;
 
-          setState(() {
-            isErrorConfirmPassword = false;
-            isErrorPassword = false;
-            isLoading = false;
-          });
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const MainScreen(),
-            ),
-            (route) => false,
-          );
-        } catch (e) {
-          print(e);
-        }
-      } else {
-        setState(() {
-          isErrorPassword = false;
-          isErrorConfirmPassword = true;
-          isLoading = false;
-        });
-      }
-    } else {
-      setState(() {
-        isErrorPassword = true;
-        isErrorConfirmPassword = false;
-      });
-      if (!validateConfirmPassword()) {
-        setState(() {
-          isErrorConfirmPassword = true;
-        });
-      }
+    setState(() => isLoading = true);
+    try {
+      await Db().signUpWithEmailAndPassword(
+          name: widget.name,
+          surname: widget.surname,
+          email: widget.email,
+          password: _passwordController.text);
+    } catch (e) {
+      debugPrint("Registrazione non riuscita: $e");
+      if (!mounted) return;
+      setState(() => isLoading = false);
+      showCustomSnackBar(context,
+          "Registrazione non riuscita. Controlla la connessione e riprova.");
+      return;
     }
-    setState(() {
-      isLoading = false;
-    });
+    if (!mounted) return;
+    // La conferma dell'email è disattivata su Supabase: dopo signUp
+    // la sessione c'è già.
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const MainScreen()),
+      (route) => false,
+    );
   }
 
   checkingPassword() {
@@ -127,7 +120,6 @@ class _SignUpPasswordScreenState extends State<SignUpPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    _passwordController.addListener(checkingPassword);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 80,

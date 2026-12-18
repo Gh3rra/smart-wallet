@@ -80,7 +80,8 @@ flowchart TD
 
 - Prima di ogni login o registrazione l'app controlla la connessione con `internet_connection_checker_plus`.
 - Dopo il login chiama `ThemeManager.getThemeAfterLogin()` per caricare le preferenze dell'utente.
-- La registrazione passa `name` e `surname` come metadata. La riga in `public.users` e le categorie iniziali vengono create **lato Supabase** (con ogni probabilità un trigger su `auth.users`: il codice dell'app non le crea).
+- La registrazione passa `name` e `surname` come metadata. La riga in `public.users`, le categorie iniziali e il portafoglio "Contanti" li crea **lato Supabase** il trigger `handle_new_user` su `auth.users` ([BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)).
+- La conferma dell'email è disattivata su Supabase, quindi dopo `signUp` la sessione c'è già e l'app va alla `MainScreen`. Se `signUp` fallisce, `SignUpPasswordScreen` resta aperta e mostra "Registrazione non riuscita…".
 - Il link di reset porta a `https://lighthearted-fairy-53bf17.netlify.app/?token_hash=…`, cioè la web app [frontend/change-password](../frontend/change-password/src/App.js), che chiama `verifyOtp({type: "recovery"})` e poi `updateUser({password})`.
 
 ## Navigazione

@@ -37,7 +37,7 @@ L'app usa il progetto Supabase vero, quindi l'agente lavora solo su un **account
    cd frontend/mobile && dart run tool/dati_prova.dart && cd ../..
    python tools/app/ui.py invia tools/app/out/dati_prova.xlsx
    ```
-6. Nell'app apri Impostazioni → Importa/Esporta → "Importa CSV" e scegli `dati_prova.xlsx` dalla cartella Download.
+6. Nell'app apri Impostazioni → Importa/Esporta → "Importa da Excel" e scegli `dati_prova.xlsx` dalla cartella Download.
 
 Note sui dati:
 - Le categorie usate sono tutte tra quelle che il database crea a ogni nuovo account (vedi "Registrazione" in [BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). Se una categoria mancasse, l'import userebbe ALTRO.

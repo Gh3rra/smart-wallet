@@ -60,7 +60,8 @@ mobile/
 │   ├── initial_amount_test.dart   importo iniziale: pulsante "Annulla differenza", dialog, lettura degli importi
 │   ├── categories_test.dart    cestino nascosto per ALTRO, CREDITO e DEBITO (B4)
 │   ├── wallets_test.dart       colore casuale dei portafogli (B6)
-│   ├── import_files_test.dart  salvataggio di istruzioni ed esempio dal dialog di import (B7)
+│   ├── import_files_test.dart  salvataggio di istruzioni ed esempio dal dialog di import (B7), importo scritto come testo ("12,50")
+│   ├── signup_test.dart        registrazione: regola degli 8 caratteri, errore di signUp mostrato senza andare in Home
 │   ├── recurring_test.dart     ricorrenti: date come Postgres (31 → 28/02 → 31/03), riepilogo, notifiche, card dell'elenco
 │   ├── transactions_test.dart  lista transazioni: totale del giorno con il segno (B1), giorni, mesi e barra dei mesi (B2), con la pill sul mese visibile
 │   └── widget_test.dart        ⚠️ test di esempio del contatore di Flutter: non riguarda l'app e fallisce

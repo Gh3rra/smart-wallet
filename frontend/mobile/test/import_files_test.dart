@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:excel/excel.dart'
+    show DoubleCellValue, IntCellValue, TextCellValue;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/common/services/db.dart';
 import 'package:mobile/common/widgets/loading_import_widget.dart';
 
 /// Canale con cui file_picker apre la finestra "Salva con nome" di Android.
@@ -56,5 +59,13 @@ void main() {
         tester, () async => throw PlatformException(code: "nessuna app"));
 
     expect(find.text("File non salvato"), findsOneWidget);
+  });
+
+  test("un importo scritto come testo accetta la virgola", () {
+    expect(importAmount(TextCellValue("12,50")), 12.5);
+    expect(importAmount(TextCellValue("12.50")), 12.5);
+    expect(importAmount(TextCellValue(" 1234 ")), 1234);
+    expect(importAmount(const DoubleCellValue(7.25)), 7.25);
+    expect(importAmount(const IntCellValue(3)), 3);
   });
 }

@@ -4,7 +4,7 @@ Il 17/12/2026 lo schema è stato **verificato sul progetto**, leggendo il catalo
 - Policy, trigger e funzioni sono in [supabase/estratto_schema.sql](../supabase/estratto_schema.sql), con lo stesso testo che hanno sul database. Fanno eccezione le quattro funzioni corrette per B9, che hanno il testo di [correzione_b9.sql](../supabase/correzione_b9.sql), `handle_new_user`, che ha quello di [correzione_icona_regali.sql](../supabase/correzione_icona_regali.sql), le due funzioni dell'importo iniziale, che hanno quello di [importo_iniziale.sql](../supabase/importo_iniziale.sql), e le transazioni ricorrenti (tabella, policy, funzione e job), che hanno quello di [transazioni_ricorrenti.sql](../supabase/transazioni_ricorrenti.sql) e [transazioni_ricorrenti_cron.sql](../supabase/transazioni_ricorrenti_cron.sql).
 - Le colonne sono descritte qui sotto.
 - Le transazioni ricorrenti sono state aggiunte il 17/12/2026 con [transazioni_ricorrenti.sql](../supabase/transazioni_ricorrenti.sql) e [transazioni_ricorrenti_cron.sql](../supabase/transazioni_ricorrenti_cron.sql), provati prima su PGlite. Dopo l'esecuzione, tabella e colonna nuove rispondono all'API REST.
-- **Non sono stati letti:** chiavi primarie ed esterne, vincoli di unicità, la definizione dell'enum `public.type` (dall'uso: `entrata`, `uscita`), i permessi delle funzioni e le impostazioni di Auth.
+- **Non sono stati letti:** chiavi primarie ed esterne, vincoli di unicità, la definizione dell'enum `public.type` (dall'uso: `entrata`, `uscita`), i permessi delle funzioni e le impostazioni di Auth che l'API pubblica non mostra (vedi "Auth" più sotto).
 
 Altre informazioni di base:
 - Progetto: `vnedtoqwbeifzbwscpxn.supabase.co` (URL in [main.dart](../frontend/mobile/lib/main.dart) e in [supabase-client.js](../frontend/change-password/src/supabase-client.js)).
@@ -164,7 +164,15 @@ Eseguire a mano `select public.apply_recurring_transactions();` nel SQL Editor f
 
 ## Auth (ricostruita dal codice)
 
-- **Email e password**: `signUp` con `data: {name, surname}`. Va verificato se la conferma via email è attiva: l'app porta subito alla `MainScreen` dopo la registrazione.
+Le impostazioni pubbliche di Auth si leggono con la anon key, senza accedere alla dashboard:
+
+```bash
+curl -H "apikey: <anon key>" https://vnedtoqwbeifzbwscpxn.supabase.co/auth/v1/settings
+```
+
+Il 18/12/2026 rispondevano `mailer_autoconfirm: true` (conferma dell'email disattivata), `disable_signup: false` e i provider `email` e `google` attivi.
+
+- **Email e password**: `signUp` con `data: {name, surname}`. La conferma dell'email è disattivata, quindi `signUp` restituisce subito la sessione e l'app porta alla `MainScreen`. Se `signUp` fallisce, la pagina della password resta aperta con un messaggio. Se un giorno si attivasse la conferma, dopo `signUp` la sessione mancherebbe: la registrazione andrebbe cambiata per rimandare al login.
 - **Google**: `google_sign_in` con due client ID OAuth (web/server e iOS, progetto Google `180600360464`), poi `signInWithIdToken(provider: google, idToken, accessToken)`. Nella dashboard il provider Google deve elencare quei client ID.
 - **Recupero password**: `resetPasswordForEmail(email, redirectTo: https://lighthearted-fairy-53bf17.netlify.app/)`. Il template dell'email "Reset password" deve produrre un link con `?token_hash={{ .TokenHash }}`, perché la web app usa `verifyOtp({token_hash, type: "recovery"})`.
 - **Cambio email**: l'app chiama `auth.admin.updateUserById`, che con la anon key **non può funzionare**. Andrebbe usato `auth.updateUser({email})`.

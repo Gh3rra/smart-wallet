@@ -81,8 +81,8 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                     SettingWidget(
                       prefixIcon: Icons.upload_rounded,
                       onTap: startImport,
-                      title: "Importa CSV",
-                      subTitle: "Importa le tue spese da un file .csv",
+                      title: "Importa da Excel",
+                      subTitle: "Importa le tue spese da un file .xlsx",
                       prefixIconSize: 35,
                     ),
                     SettingWidget(

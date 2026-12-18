@@ -177,14 +177,10 @@ class Db {
       required String surname,
       required String email,
       required String password}) async {
-    try {
-      await _supabase.auth.signUp(
-          email: email,
-          password: password,
-          data: {"name": name, "surname": surname});
-    } catch (e) {
-      print(e);
-    }
+    await _supabase.auth.signUp(
+        email: email,
+        password: password,
+        data: {"name": name, "surname": surname});
   }
 
   Future<List<WalletModel>> getWallets() async {
@@ -551,20 +547,7 @@ class Db {
       final firstColumn = row[0]!.value as TextCellValue;
       String title = firstColumn.value.text!;
 
-      final secondColumn = row[1]!.value;
-      double amount = 0;
-      switch (secondColumn) {
-        case DoubleCellValue():
-          amount = secondColumn.value;
-          break;
-        case IntCellValue():
-          amount = secondColumn.value.toDouble();
-          break;
-        case TextCellValue():
-          amount = double.parse(secondColumn.value.text!);
-          break;
-        default:
-      }
+      final amount = importAmount(row[1]!.value);
 
       final thirdColumn = row[2]!.value;
       DateTime date = DateTime.now();
@@ -641,4 +624,15 @@ class Db {
     }
     return value == true ? ThemeMode.dark : ThemeMode.light;
   }
+}
+
+/// Importo della colonna B dell'import. Un importo scritto come testo si
+/// legge come nel form, quindi vanno bene sia "12,50" sia "12.50".
+double importAmount(CellValue? cell) {
+  return switch (cell) {
+    DoubleCellValue() => cell.value,
+    IntCellValue() => cell.value.toDouble(),
+    TextCellValue() => formatDoubleFromString(cell.value.text!.trim()),
+    _ => 0,
+  };
 }

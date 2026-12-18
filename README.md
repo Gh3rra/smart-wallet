@@ -2,7 +2,7 @@
 
 App mobile (Flutter, pensata per Android) per gestire le finanze personali a mano: l'utente registra ogni entrata e uscita, la collega a una categoria e, se vuole, a un portafoglio, e consulta saldi e grafici.
 
-> **Attenzione: snapshot vecchio.** Questo repository è una versione precedente dell'app oggi in uso (ultimo lavoro sul codice: gennaio 2025, più un allineamento delle versioni a ottobre 2026). Il codice della versione attuale è andato perso ed esiste solo l'APK. Vedi [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md) per sapere cosa funziona in questo snapshot.
+> **Storia del repository.** Il codice è partito da una versione precedente dell'app che era in uso (gennaio 2025). Il sorgente di quella versione è andato perso: ne resta solo l'APK 1.0.0. Da dicembre 2026 le funzionalità mancanti si reimplementano qui, e gli APK si compilano da questo repository a partire dalla 1.1.0. Vedi [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md) per sapere cosa funziona.
 
 ## Contenuto del repository
 
@@ -16,16 +16,17 @@ App mobile (Flutter, pensata per Android) per gestire le finanze personali a man
 
 Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Le policy, i trigger e le funzioni, copiati dal progetto, sono in [supabase/estratto_schema.sql](supabase/estratto_schema.sql); tabelle, RLS e RPC sono descritte in [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md). Il database si modifica dal progetto Supabase, non da qui.
 
-## Funzionalità (in questo snapshot)
+## Funzionalità
 
 - Login e registrazione con email e password oppure con Google; reset password via email
-- Home con bilancio totale, portafogli, ultime 3 transazioni, ultimi crediti e debiti
+- Home con bilancio totale, importo iniziale e pulsante "Annulla differenza", portafogli, ultime 3 transazioni, ultimi crediti e debiti
 - Inserimento di entrate e uscite con un **form a step**: Tipo → Importo → Titolo → Data → Categoria → Portafoglio → Riepilogo
-- Elenco transazioni raggruppato per giorno, dettaglio, modifica ed eliminazione
+- Transazioni ricorrenti ogni mese, per N mesi o senza fine, con notifica
+- Elenco transazioni raggruppato per giorno, con barra dei mesi e ricerca; dettaglio, modifica ed eliminazione
 - Portafogli: creazione (nome, importo, colore), modifica, eliminazione
 - Categorie di entrata e di uscita: creazione con icona, eliminazione
-- Grafici (branch `feat/grafici`): spese o entrate per mese (gruppi di 7 giorni) e per anno, swipe tra i periodi, tap su una barra per filtrare, importi per categoria e dettaglio della categoria ordinabile per data o importo
-- Impostazioni: tema scuro, titoli in maiuscolo, import da Excel (.xlsx)
+- Grafici: spese o entrate per mese (gruppi di 7 giorni) e per anno, swipe tra i periodi, tap su una barra per filtrare, importi per categoria e dettaglio della categoria ordinabile per data o importo
+- Impostazioni: tema scuro, titoli in maiuscolo, importo iniziale, elenco delle ricorrenti, import da Excel (.xlsx)
 
 ## Stack
 
@@ -42,7 +43,7 @@ Il backend è **Supabase** (Postgres, Auth, Realtime, funzioni RPC). Le policy, 
 ```bash
 cd frontend/mobile
 flutter pub get
-flutter analyze        # oggi: 0 errori, 3 warning, 24 info
+flutter analyze        # oggi: 0 errori, 3 warning, 16 info
 flutter run            # con un dispositivo o emulatore Android collegato
 ```
 
@@ -62,7 +63,7 @@ npm start
 - [docs/STRUTTURA.md](docs/STRUTTURA.md): mappa di cartelle e file con il ruolo di ciascuno
 - [docs/BACKEND_SUPABASE.md](docs/BACKEND_SUPABASE.md): tabelle, colonne e RPC ricavate dal codice
 - [docs/STATO_FUNZIONALITA.md](docs/STATO_FUNZIONALITA.md): cosa funziona, cosa no, bug noti, problemi di sicurezza
-- [docs/ANALISI_APK.md](docs/ANALISI_APK.md): cosa ha in più l'app attuale rispetto a questo snapshot, e come è stato verificato
+- [docs/ANALISI_APK.md](docs/ANALISI_APK.md): cosa aveva in più l'APK originale rispetto allo snapshot di partenza, e come è stato verificato
 - [docs/SPEC_GRAFICI.md](docs/SPEC_GRAFICI.md): specifica dei nuovi grafici (spese/entrate, mese/anno, dettaglio categoria)
 - [docs/COLLAUDO.md](docs/COLLAUDO.md): prove dell'app avviata con l'agente collaudo-app, account e dati di prova
 - [CLAUDE.md](CLAUDE.md): istruzioni per lavorare sul repository con Claude Code, compresa la regola sul codice: **semplice e con poca complessità** (sezione "Codice semplice")

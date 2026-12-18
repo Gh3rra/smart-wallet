@@ -1,10 +1,11 @@
 # Stato delle funzionalità, bug noti e debito tecnico
 
-Fotografia del codice al commit `445c38e` (ottobre 2026; il codice applicativo risale a gennaio 2025). `flutter analyze` con Flutter 3.47.6: **0 errori, 3 warning, 24 info**. Il progetto compila; l'esecuzione su dispositivo **non** è stata verificata.
+Stato del codice su `main` al 18/12/2026. Il documento è nato come fotografia del commit `445c38e` (ottobre 2026, codice applicativo di gennaio 2025) e da allora viene aggiornato a ogni correzione.
+- `flutter analyze` con Flutter 3.47.6: **0 errori, 3 warning, 16 info**.
+- Test automatici: 9 suite, 86 test, tutti verdi (il comando è in [CLAUDE.md](../CLAUDE.md)).
+- Le prove dell'app avviata sull'emulatore sono descritte in [COLLAUDO.md](COLLAUDO.md). Quando una funzionalità è stata provata così, lo dice la sua riga.
 
 Per il confronto con l'app attuale (cosa ha in più l'APK) vedi [ANALISI_APK.md](ANALISI_APK.md).
-
-**Aggiornamento (branch `feat/grafici`, dicembre 2026):** i grafici sono stati riscritti seguendo [SPEC_GRAFICI.md](SPEC_GRAFICI.md). Le righe dei Grafici, B3 e B5 descrivono ora il nuovo codice; tutto il resto è ancora la fotografia di `445c38e`. `flutter analyze` è invariato e i 23 test dei grafici passano. Anche il nuovo codice non è stato provato su un dispositivo.
 
 Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funziona o è finto · ⚰️ codice morto
 
@@ -14,7 +15,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 |---|---|---|---|
 | Auth | Login con email e password | ✅ | Controllo della connessione prima del login |
 | Auth | Login e registrazione con Google | ✅ | Va verificata la configurazione OAuth su Supabase/Google |
-| Auth | Registrazione in 3 passi | 🟡 | Se `signUp` fallisce l'errore viene ignorato e si arriva comunque alla Home ([db.dart:173-186](../frontend/mobile/lib/common/services/db.dart#L173-L186)) |
+| Auth | Registrazione in 3 passi | ✅ | Corretta il 18/12/2026, con due modifiche. Se `signUp` fallisce, la pagina della password resta aperta con "Registrazione non riuscita…": prima l'errore veniva ignorato e si arrivava alla Home senza un account. "Continua" controlla anche la regola degli 8 caratteri: prima accettava "Ab1". La conferma dell'email è disattivata su Supabase, quindi dopo `signUp` la sessione c'è già ([BACKEND_SUPABASE.md](BACKEND_SUPABASE.md)). Coperta da `test/signup_test.dart`. Non è stata provata sull'emulatore, perché la prova creerebbe un account vero |
 | Auth | Password dimenticata | ✅ | Email → web app su Netlify |
 | Auth | Logout | ✅ | Icona nell'app bar delle Impostazioni |
 | Home | Bilancio totale e differenza con i portafogli | ✅ | |
@@ -34,7 +35,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Categorie | Eliminazione | ✅ | Bloccata se ci sono transazioni; ALTRO, CREDITO e DEBITO non hanno il cestino (B4 corretto) |
 | Impostazioni | Tema scuro | ✅ | Salvato su Supabase e in SharedPreferences |
 | Impostazioni | Titoli in maiuscolo | ✅ | |
-| Impostazioni | Import da Excel | 🟡 | La UI dice ".csv" ma accetta solo `.xlsx`. Colonne A-E: titolo, importo, data, categoria, tipo. Una categoria sconosciuta diventa ALTRO. Un importo testuale con la virgola ("12,50") fa fallire il parsing. |
+| Impostazioni | Import da Excel | 🟡 | Voce "Importa da Excel", accetta solo `.xlsx`: fino al 18/12/2026 la voce diceva ".csv". Colonne A-E: titolo, importo, data, categoria, tipo. Una categoria sconosciuta diventa ALTRO. Un importo scritto come testo accetta sia "12,50" sia "12.50" (`importAmount` in `db.dart`, coperta da `test/import_files_test.dart`): prima la virgola faceva fallire tutto l'import. **Resta un caso silenzioso:** una data scritta come testo (per esempio "12/03/2025" in una cella di testo) diventa la data di oggi, senza avvisi |
 | Impostazioni | Export | ❌ | Mostra "Funzionalità non ancora disponibile!"; il vecchio codice su Firestore è stato eliminato con B7 |
 | Account | Intera sezione | ⚰️ | **Non raggiungibile**: la voce "Account" in `settings_screen.dart` è commentata. Le schermate sotto esistono ma nessuno le apre. |
 | Account | Cambio password | ⚰️🟡 | Manderebbe l'email di reset, ma il testo mostra un indirizzo email **scritto nel codice**, non quello dell'utente ([change_password_screen.dart:100](../frontend/mobile/lib/screens/settings/account/change_password_screen.dart#L100)) |
@@ -102,14 +103,15 @@ La correzione è [supabase/correzione_b9.sql](../supabase/correzione_b9.sql), es
 
 ## Debito tecnico
 
-- **Codice duplicato**: la join transazioni-categorie è copiata 4 volte (i grafici usano invece `joinTransactionsWithCategories`); `TransactionsScreen` e `CreditTransactionsScreen` sono quasi identiche, così come i due dialog di aggiunta categoria (uno nel file `add_expense_category_widget copy.dart`).
+- **Codice duplicato**: la join transazioni-categorie è ancora copiata a mano nelle due liste della Home (`recent_transactions_screen.dart`, `recent_credits_and_debts_screen.dart`) e nel dettaglio della transazione; grafici e lista delle transazioni usano `joinTransactionsWithCategories`. I due dialog di aggiunta categoria sono quasi identici (uno è nel file `add_expense_category_widget copy.dart`); l'APK attuale li ha unificati.
 - **Stream creati nel `build`**: ogni rebuild apre nuove sottoscrizioni realtime, e ogni `TransactionCard` ne ha una propria.
 - **`Db` fa tutto** e mostra perfino un `AlertDialog` (`deleteCategory` riceve un `BuildContext`).
-- **Errori ignorati**: molti `catch (e) { print(e); }`, ~30 `print` di debug ("SALVE E BENVENTUO…", "MO TI FACCIO LO SHOW").
+- **Errori ignorati**: molti `catch (e) { print(e); }`, e una quarantina di `print` di debug nel codice.
 - **`enum Type`** in `utils.dart` nasconde `dart:core.Type`.
 - **Dipendenze inutili** in `pubspec.yaml`: `firebase_*`, `cloud_firestore`, `sqflite`, `localization`, `flutter_email_sender`, `mailer`, `material` (non usate o usate solo da codice morto).
 - **Firebase residuo**: `google-services.json` con un package diverso, `firebase.json` che punta a un file inesistente, 9 file con import di Firebase o Firestore.
-- **Test solo sui grafici**: `test/graphs_data_test.dart` e `test/graphs_view_test.dart`. `test/widget_test.dart` è il template del contatore e fallirebbe.
+- **Test**: le 9 suite coprono logica e widget (grafici, importo iniziale, transazioni, categorie, portafogli, file dell'import, ricorrenti, registrazione), ma nessuna parla con Supabase. `test/widget_test.dart` è il template del contatore e fallirebbe.
+- **`anonKey` deprecato**: `supabase_flutter` suggerisce `publishableKey` ([main.dart:18](../frontend/mobile/lib/main.dart#L18)).
 - **Artefatti nel commit**: `android/build/reports/problems/problems-report.html`.
 - **Testi**: tutti in italiano direttamente nel codice, nonostante `supportedLocales: [en, it]`.
 

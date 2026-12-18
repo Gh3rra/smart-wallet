@@ -44,7 +44,7 @@ Si fa una volta, subito dopo che l'utente ha registrato l'account di prova, e so
 3. **File dei dati.** Controlla che ci sia nell'emulatore: `"$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" -e shell ls /sdcard/Download/`. Se manca:
    - generalo, solo se non esiste già `tools/app/out/dati_prova.xlsx`, con `cd frontend/mobile && dart run tool/dati_prova.dart`;
    - copialo con `python tools/app/ui.py invia tools/app/out/dati_prova.xlsx`.
-4. **Import.** Vai in Impostazioni → Importa/Esporta → "Importa CSV" → "Scegli file...". Nel selettore di Android apri la cartella Download e scegli `dati_prova.xlsx`. Aspetta che finisca l'importazione. **Importa una volta sola**: se tra le transazioni ci sono già quelle di prova ("Stipendio", "Affitto", "Spesa al supermercato"…), non importare di nuovo.
+4. **Import.** Vai in Impostazioni → Importa/Esporta → "Importa da Excel" → "Scegli file...". Nel selettore di Android apri la cartella Download e scegli `dati_prova.xlsx`. Aspetta che finisca l'importazione. **Importa una volta sola**: se tra le transazioni ci sono già quelle di prova ("Stipendio", "Affitto", "Spesa al supermercato"…), non importare di nuovo.
 5. **Verifica.** In Home devono comparire le transazioni recenti dei dati di prova, e la pagina Grafici deve mostrare delle barre. Nel rapporto indica che la preparazione è conclusa.
 
 ## Come pilotare l'app
@@ -62,7 +62,7 @@ python tools/app/ui.py chiudi               chiude l'app
 
 - Prima `elementi` per trovare cosa toccare; poi uno screenshot, che guardi con Read, per controllare il risultato.
 - Gli elementi senza testo non compaiono in `elementi`: per esempio le barre dei grafici e la barra di navigazione in basso, che ha tre icone (Home a sinistra, Grafici al centro, Impostazioni a destra). In quel caso prendi le coordinate dallo screenshot, riportandole alla dimensione reale dello schermo che `screenshot` stampa.
-- Percorsi utili: tema in Impostazioni → Generali → "Tema scuro"; import in Impostazioni → Importa/Esporta → "Importa CSV" (accetta solo `.xlsx`).
+- Percorsi utili: tema in Impostazioni → Generali → "Tema scuro"; import in Impostazioni → Importa/Esporta → "Importa da Excel" (accetta solo `.xlsx`).
 - Se `elementi` fallisce con "could not get idle state" c'è un'animazione in corso (per esempio il caricamento): aspetta qualche secondo e riprova, oppure usa lo screenshot.
 - Dai agli screenshot nomi numerati e chiari: `01-home`, `02-grafici-mese`, …
 
