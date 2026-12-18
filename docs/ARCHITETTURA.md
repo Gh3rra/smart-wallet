@@ -142,7 +142,7 @@ StreamBuilder(stream: Db().getTransactions(),          // transactions ordinate 
 | Modifica transazione | RPC `edit_transaction_and_update_balance` (senza portafoglio né tipo) |
 | Elimina transazione | RPC `delete_transaction_and_update_balance` |
 | Nuovo / modifica / elimina portafoglio | RPC `insert_wallet` / `edit_wallet` / `delete_wallet` |
-| Import da Excel | RPC `insert_transactions_from_import` (array JSON) |
+| Import da Excel | RPC `insert_transactions_from_import` (array JSON). Le righe le prepara `importTransactions`; una riga illeggibile ferma l'import prima della RPC |
 | Importo iniziale / Annulla differenza | RPC `edit_initial_amount` / `align_initial_amount` |
 | Nuova ricorrente | `insert` diretto su `recurring_transactions`, poi RPC `apply_recurring_transactions` |
 | Interrompi / elimina ricorrente | `update` (`months = generated`) / `delete` diretti su `recurring_transactions` |

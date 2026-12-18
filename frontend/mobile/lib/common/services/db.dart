@@ -531,66 +531,11 @@ class Db {
 
   Future<void> importFromExcel({required Excel excel}) async {
     if (excel.tables.keys.length > 1) {
-      throw Exception("Troppi Fogli");
+      throw const FormatException("Il file deve avere un solo foglio");
     }
-
-    final transactions = [];
-
-    final categories = await getCategories();
-
-    final sheetName = excel.tables.keys.first;
-    for (var row in excel.tables[sheetName]!.rows) {
-      if (row[0]!.value == null) {
-        break;
-      }
-
-      final firstColumn = row[0]!.value as TextCellValue;
-      String title = firstColumn.value.text!;
-
-      final amount = importAmount(row[1]!.value);
-
-      final thirdColumn = row[2]!.value;
-      DateTime date = DateTime.now();
-
-      switch (thirdColumn) {
-        case DateCellValue():
-          date = thirdColumn.asDateTimeUtc();
-          break;
-        case DateTimeCellValue():
-          date = thirdColumn.asDateTimeUtc();
-          break;
-        default:
-      }
-
-      final fourthColumn = row[3]!.value as TextCellValue;
-      String category = fourthColumn.value.text!;
-
-      final fifthColumn = row[4]!.value as TextCellValue;
-      Type type = fifthColumn.value.text!.toLowerCase() == 'entrata'
-          ? Type.entrata
-          : Type.uscita;
-
-      int categoryId = categories.firstWhere(
-        (element) {
-          return element.name == category.toUpperCase() && element.type == type;
-        },
-        orElse: () {
-          return categories.firstWhere(
-            (element) => element.name == "ALTRO" && element.type == type,
-          );
-        },
-      ).id;
-      final transaction = {
-        "title": title,
-        "amount": amount,
-        "date": date.toIso8601String(),
-        "type": type.name,
-        "category_id": categoryId,
-        "user_id": userId
-      };
-
-      transactions.add(transaction);
-    }
+    final rows = excel.tables[excel.tables.keys.first]!.rows;
+    final transactions =
+        importTransactions(rows, await getCategories(), userId);
     await _supabase.rpc("insert_transactions_from_import",
         params: {"transactions": transactions});
   }
@@ -626,6 +571,50 @@ class Db {
   }
 }
 
+/// Transazioni delle righe dell'import, pronte per la RPC
+/// insert_transactions_from_import. Si ferma alla prima riga senza titolo.
+/// Una riga illeggibile fa fallire tutto l'import, e il messaggio dice
+/// quale: in un file lungo serve a trovarla.
+List<Map<String, dynamic>> importTransactions(
+    List<List<Data?>> rows, List<CategoryModel> categories, String userId) {
+  final transactions = <Map<String, dynamic>>[];
+  for (final (index, row) in rows.indexed) {
+    if (row[0]?.value == null) break;
+    try {
+      transactions.add(_importRow(row, categories, userId));
+    } catch (e) {
+      throw FormatException("Riga ${index + 1} non valida: controlla "
+          "titolo, importo, data (GG/MM/AAAA), categoria e tipo");
+    }
+  }
+  return transactions;
+}
+
+/// Colonne: A titolo, B importo, C data, D categoria, E tipo.
+/// Una categoria sconosciuta diventa ALTRO.
+Map<String, dynamic> _importRow(
+    List<Data?> row, List<CategoryModel> categories, String userId) {
+  final title = (row[0]!.value as TextCellValue).value.text!;
+  final amount = importAmount(row[1]!.value);
+  final date = importDate(row[2]?.value);
+  final category = (row[3]!.value as TextCellValue).value.text!;
+  final typeText = (row[4]!.value as TextCellValue).value.text!;
+  final type = typeText.toLowerCase() == 'entrata' ? Type.entrata : Type.uscita;
+
+  CategoryModel? find(String name) => categories
+      .where((element) => element.name == name && element.type == type)
+      .firstOrNull;
+  final categoryId = (find(category.toUpperCase()) ?? find("ALTRO")!).id;
+  return {
+    "title": title,
+    "amount": amount,
+    "date": date.toIso8601String(),
+    "type": type.name,
+    "category_id": categoryId,
+    "user_id": userId,
+  };
+}
+
 /// Importo della colonna B dell'import. Un importo scritto come testo si
 /// legge come nel form, quindi vanno bene sia "12,50" sia "12.50".
 double importAmount(CellValue? cell) {
@@ -634,5 +623,19 @@ double importAmount(CellValue? cell) {
     IntCellValue() => cell.value.toDouble(),
     TextCellValue() => formatDoubleFromString(cell.value.text!.trim()),
     _ => 0,
+  };
+}
+
+/// Data della colonna C dell'import. Le istruzioni chiedono GG/MM/AAAA: se
+/// Excel non la riconosce come data, la cella resta testo e va letta qui.
+/// Una data illeggibile è un errore, perché inventarla (per esempio con la
+/// data di oggi) metterebbe la transazione nel giorno sbagliato.
+DateTime importDate(CellValue? cell) {
+  return switch (cell) {
+    DateCellValue() => cell.asDateTimeUtc(),
+    DateTimeCellValue() => cell.asDateTimeUtc(),
+    TextCellValue() =>
+      DateFormat("dd/MM/yyyy").parseStrict(cell.value.text!.trim(), true),
+    _ => throw const FormatException("Data mancante"),
   };
 }

@@ -2,7 +2,7 @@
 
 Stato del codice su `main` al 18/12/2026. Il documento è nato come fotografia del commit `445c38e` (ottobre 2026, codice applicativo di gennaio 2025) e da allora viene aggiornato a ogni correzione.
 - `flutter analyze` con Flutter 3.47.6: **0 errori, 3 warning, 16 info**.
-- Test automatici: 9 suite, 86 test, tutti verdi (il comando è in [CLAUDE.md](../CLAUDE.md)).
+- Test automatici: 9 suite, 91 test, tutti verdi (il comando è in [CLAUDE.md](../CLAUDE.md)).
 - Le prove dell'app avviata sull'emulatore sono descritte in [COLLAUDO.md](COLLAUDO.md). Quando una funzionalità è stata provata così, lo dice la sua riga.
 
 Per il confronto con l'app attuale (cosa ha in più l'APK) vedi [ANALISI_APK.md](ANALISI_APK.md).
@@ -35,7 +35,7 @@ Legenda: ✅ funziona (dal codice) · 🟡 parziale o con bug · ❌ non funzion
 | Categorie | Eliminazione | ✅ | Bloccata se ci sono transazioni; ALTRO, CREDITO e DEBITO non hanno il cestino (B4 corretto) |
 | Impostazioni | Tema scuro | ✅ | Salvato su Supabase e in SharedPreferences |
 | Impostazioni | Titoli in maiuscolo | ✅ | |
-| Impostazioni | Import da Excel | 🟡 | Voce "Importa da Excel", accetta solo `.xlsx`: fino al 18/12/2026 la voce diceva ".csv". Colonne A-E: titolo, importo, data, categoria, tipo. Una categoria sconosciuta diventa ALTRO. Un importo scritto come testo accetta sia "12,50" sia "12.50" (`importAmount` in `db.dart`, coperta da `test/import_files_test.dart`): prima la virgola faceva fallire tutto l'import. **Resta un caso silenzioso:** una data scritta come testo (per esempio "12/03/2025" in una cella di testo) diventa la data di oggi, senza avvisi |
+| Impostazioni | Import da Excel | ✅ | Voce "Importa da Excel", accetta solo `.xlsx`: fino al 18/12/2026 la voce diceva ".csv". Colonne A-E: titolo, importo, data, categoria, tipo; una categoria sconosciuta diventa ALTRO. Corretto il 18/12/2026, con tre modifiche. Un importo scritto come testo accetta sia "12,50" sia "12.50": prima la virgola faceva fallire tutto l'import. Una data scritta come testo si legge nel formato GG/MM/AAAA chiesto dalle istruzioni: prima diventava, senza avvisi, la data di oggi. Una riga illeggibile ferma l'import prima di scrivere qualcosa, e il dialog dice quale riga controllare. La logica è in `importTransactions`, `importAmount` e `importDate` di `db.dart`, coperte da `test/import_files_test.dart`. Non provato sull'emulatore. Annullare la scelta del file mostra comunque "Importazione non completata" |
 | Impostazioni | Export | ❌ | Mostra "Funzionalità non ancora disponibile!"; il vecchio codice su Firestore è stato eliminato con B7 |
 | Account | Intera sezione | ⚰️ | **Non raggiungibile**: la voce "Account" in `settings_screen.dart` è commentata. Le schermate sotto esistono ma nessuno le apre. |
 | Account | Cambio password | ⚰️🟡 | Manderebbe l'email di reset, ma il testo mostra un indirizzo email **scritto nel codice**, non quello dell'utente ([change_password_screen.dart:100](../frontend/mobile/lib/screens/settings/account/change_password_screen.dart#L100)) |

@@ -41,6 +41,8 @@ class _LoadingImportWidgetState extends State<LoadingImportWidget> {
   int rowsLength = 0;
   int current = 0;
   ImportState importState = ImportState.start;
+  // Perché l'import è fallito, per esempio quale riga del file controllare.
+  String? errorMessage;
 
   @override
   void initState() {
@@ -71,6 +73,7 @@ class _LoadingImportWidgetState extends State<LoadingImportWidget> {
       } catch (e) {
         print(e);
         setState(() {
+          errorMessage = e is FormatException ? e.message : null;
           importState = ImportState.error;
         });
       }
@@ -249,13 +252,21 @@ class _LoadingImportWidgetState extends State<LoadingImportWidget> {
             size: 50,
             color: Colors.red,
           )),
-          content: const IntrinsicHeight(
+          content: IntrinsicHeight(
             child: Column(
               children: [
-                Text(
+                const Text(
                   "Importazione non completata",
                   style: TextStyle(fontSize: 16),
-                )
+                ),
+                if (errorMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ],
               ],
             ),
           ),
